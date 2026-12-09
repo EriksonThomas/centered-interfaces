@@ -53,6 +53,8 @@ Tests are headless and do not launch RuneLite.
 
 ## Credits
 
+This plugin was written with the assistance of AI.
+
 Licensed under the [BSD 2-Clause License](LICENSE).
 
 Includes widget-positioning and drag-handling code adapted from
