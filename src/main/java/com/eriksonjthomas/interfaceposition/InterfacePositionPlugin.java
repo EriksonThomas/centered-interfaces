@@ -21,7 +21,7 @@
  * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.eriksonjthomas.bankposition;
+package com.eriksonjthomas.interfaceposition;
 
 import com.google.inject.Provides;
 import java.awt.Dimension;
@@ -54,36 +54,37 @@ import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 
 @PluginDescriptor(
-    name = "Bank Position",
-    configName = BankPositionConfig.GROUP,
-    description = "Center the bank or Alt-drag its title to a saved position in resizable mode",
-    tags = {"bank", "position", "center", "drag"},
+    name = "Interface Position",
+    configName = InterfacePositionConfig.GROUP,
+    description = "Center or Alt-drag the bank, Slayer Rewards and Settings windows in resizable mode",
+    tags = {"bank", "slayer", "settings", "interface", "position", "center", "drag"},
     conflicts = {"Improved Banking", "Flexible Bank"},
     enabledByDefault = true
 )
-public class BankPositionPlugin extends Plugin
+public class InterfacePositionPlugin extends Plugin
 {
     @Inject Client client;
     @Inject ClientThread clientThread;
-    @Inject BankPositionConfig config;
+    @Inject InterfacePositionConfig config;
     @Inject ConfigManager configManager;
     @Inject MouseManager mouseManager;
 
-    final BankPositionDrag drag = new BankPositionDrag();
+    final InterfacePositionDrag drag = new InterfacePositionDrag();
     private volatile boolean active;
     private volatile boolean resetRequested;
     private volatile long lifecycle;
-    private BankAreaPosition areaPosition;
-    private Widget positionedBank;
+    private InterfaceAreaPosition areaPosition;
+    private InterfaceWindow positionedType;
+    private Widget positionedWindow;
     private Widget positionedModal;
     private Widget yieldedArea;
-    private Widget yieldedBank;
+    private Widget yieldedWindow;
     private Widget yieldedModal;
 
     @Provides
-    BankPositionConfig provideConfig(ConfigManager manager)
+    InterfacePositionConfig provideConfig(ConfigManager manager)
     {
-        return manager.getConfig(BankPositionConfig.class);
+        return manager.getConfig(InterfacePositionConfig.class);
     }
 
     @Override
@@ -127,53 +128,61 @@ public class BankPositionPlugin extends Plugin
             clearOwnershipYield();
             resetRequested = false;
         }
-        Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
-        Widget infinite = client.getWidget(InterfaceID.Bankmain.INFINITE);
+        InterfaceWindow type = findWindow();
+        if (type == null)
+        {
+            restore();
+            return;
+        }
+        Widget window = client.getWidget(type.windowId);
+        Widget infinite = client.getWidget(type.rootId);
         Widget modal = infinite == null ? null : infinite.getParent();
         Widget area = modal == null ? null : modal.getParent();
         Dimension canvas = new Dimension(client.getCanvasWidth(), client.getCanvasHeight());
         Rectangle limits = new Rectangle(0, 0, canvas.width, canvas.height);
-        if (client.getGameState() != GameState.LOGGED_IN || !client.isResized() || bank == null
-            || bank.isHidden() || infinite == null || bank.getParent() != infinite || area == null
-            || bank.getWidthMode() != WidgetSizeMode.ABSOLUTE || bank.getHeightMode() != WidgetSizeMode.ABSOLUTE
+        if (client.getGameState() != GameState.LOGGED_IN || !client.isResized() || window == null
+            || window.isHidden() || infinite == null || window.getParent() != infinite || area == null
+            || window.getWidthMode() != WidgetSizeMode.ABSOLUTE || window.getHeightMode() != WidgetSizeMode.ABSOLUTE
             || !knownForeground(area, modal, limits))
         {
             restore();
             return;
         }
-        if (yieldedArea == area && yieldedBank == bank && yieldedModal == modal)
+        if (yieldedArea == area && yieldedWindow == window && yieldedModal == modal)
         {
             return;
         }
         clearOwnershipYield();
-        if (areaPosition != null && (areaPosition.widget != area || positionedBank != bank || positionedModal != modal))
+        if (areaPosition != null && (areaPosition.widget != area || positionedWindow != window
+            || positionedModal != modal || positionedType != type))
         {
             restore();
         }
         if (areaPosition == null)
         {
-            areaPosition = new BankAreaPosition(area);
-            positionedBank = bank;
+            areaPosition = new InterfaceAreaPosition(area);
+            positionedType = type;
+            positionedWindow = window;
             positionedModal = modal;
         }
         // Remove only our override for fresh native geometry, then restore it before rendering/input.
-        // Revalidate this holder alone: no descendant sizes or native bank script inputs are changed.
+        // Revalidate this holder alone: no descendant sizes or native window script inputs are changed.
         if (!areaPosition.nativePosition(client)
             || area.getRelativeX() != area.getOriginalX() || area.getRelativeY() != area.getOriginalY())
         {
             yieldedArea = area;
-            yieldedBank = bank;
+            yieldedWindow = window;
             yieldedModal = modal;
             forgetPosition();
             return;
         }
 
-        Rectangle nativeBank = BankPositionGeometry.bounds(bank);
-        Dimension size = nativeBank.getSize();
+        Rectangle nativeWindow = InterfacePositionGeometry.bounds(window);
+        Dimension size = nativeWindow.getSize();
         if (size.width <= 0 || size.height <= 0 || limits.width < size.width || limits.height < size.height
-            || !BankPositionGeometry.bounds(area).contains(nativeBank)
-            || !BankPositionGeometry.bounds(modal).contains(nativeBank)
-            || !BankPositionGeometry.bounds(infinite).contains(nativeBank)
+            || !InterfacePositionGeometry.bounds(area).contains(nativeWindow)
+            || !InterfacePositionGeometry.bounds(modal).contains(nativeWindow)
+            || !InterfacePositionGeometry.bounds(infinite).contains(nativeWindow)
             || occupiedSharedForeground(area))
         {
             // A position-only translation cannot repair an already clipping or occupied native envelope.
@@ -181,13 +190,13 @@ public class BankPositionPlugin extends Plugin
             return;
         }
 
-        BankPositionMode mode = config.mode();
-        Point saved = mode == BankPositionMode.ALT_DRAG ? BankPositionGeometry.decode(config.savedPosition()) : null;
-        Point target = saved == null ? BankPositionGeometry.centered(limits, size, canvas)
-            : BankPositionGeometry.clamp(saved, limits, size);
-        boolean draggable = canDrag();
-        BankPositionDrag.Snapshot current = draggable ? snapshot(bank, modal, limits) : null;
-        BankPositionDrag.Update update = drag.poll(current);
+        InterfacePositionMode mode = type.mode(config);
+        Point saved = mode == InterfacePositionMode.ALT_DRAG ? InterfacePositionGeometry.decode(type.savedPosition(config)) : null;
+        Point target = saved == null ? InterfacePositionGeometry.centered(limits, size, canvas)
+            : InterfacePositionGeometry.clamp(saved, limits, size);
+        boolean draggable = canDrag(type);
+        InterfacePositionDrag.Snapshot current = draggable ? snapshot(type, window, modal, limits) : null;
+        InterfacePositionDrag.Update update = drag.poll(current);
         if (update != null)
         {
             target = update.point;
@@ -197,9 +206,9 @@ public class BankPositionPlugin extends Plugin
             drag.cancel();
         }
 
-        Point force = BankPositionGeometry.safeForcedPosition(new Point(
-            area.getRelativeX() + target.x - nativeBank.x,
-            area.getRelativeY() + target.y - nativeBank.y), target, canvas, size);
+        Point force = InterfacePositionGeometry.safeForcedPosition(new Point(
+            area.getRelativeX() + target.x - nativeWindow.x,
+            area.getRelativeY() + target.y - nativeWindow.y), target, canvas, size);
         if (force == null)
         {
             restore();
@@ -209,14 +218,34 @@ public class BankPositionPlugin extends Plugin
         if (update != null && update.released)
         {
             // Save the actual displayed position, including a possible one-pixel sentinel adjustment.
-            Point displayed = BankPositionGeometry.bounds(bank).getLocation();
-            configManager.setConfiguration(BankPositionConfig.GROUP, "savedPosition", BankPositionGeometry.encode(displayed));
-            if (mode != BankPositionMode.ALT_DRAG)
+            Point displayed = InterfacePositionGeometry.bounds(window).getLocation();
+            configManager.setConfiguration(InterfacePositionConfig.GROUP, type.savedKey, InterfacePositionGeometry.encode(displayed));
+            if (mode != InterfacePositionMode.ALT_DRAG)
             {
-                configManager.setConfiguration(BankPositionConfig.GROUP, "mode", BankPositionMode.ALT_DRAG);
+                configManager.setConfiguration(InterfacePositionConfig.GROUP, type.modeKey, InterfacePositionMode.ALT_DRAG);
             }
         }
-        drag.publish(draggable ? snapshot(bank, modal, limits) : null);
+        drag.publish(draggable ? snapshot(type, window, modal, limits) : null);
+    }
+
+    private InterfaceWindow findWindow()
+    {
+        InterfaceWindow result = null;
+        for (InterfaceWindow type : InterfaceWindow.values())
+        {
+            Widget window = client.getWidget(type.windowId);
+            if (window == null || window.isHidden())
+            {
+                continue;
+            }
+            // Never choose between two visible windows or reposition a disabled one via a shared holder.
+            if (result != null || !type.enabled(config))
+            {
+                return null;
+            }
+            result = type;
+        }
+        return result;
     }
 
     private boolean knownForeground(Widget area, Widget modal, Rectangle canvas)
@@ -243,7 +272,7 @@ public class BankPositionPlugin extends Plugin
         Widget outer = area.getParent();
         Widget root = outer == null ? null : outer.getParent();
         return outer != null && root != null && outer.getId() == outerId && root.getId() == rootId
-            && canvas.equals(BankPositionGeometry.bounds(outer)) && canvas.equals(BankPositionGeometry.bounds(root))
+            && canvas.equals(InterfacePositionGeometry.bounds(outer)) && canvas.equals(InterfacePositionGeometry.bounds(root))
             && area.getXPositionMode() == WidgetPositionMode.ABSOLUTE_LEFT
             && area.getYPositionMode() == WidgetPositionMode.ABSOLUTE_TOP;
     }
@@ -260,7 +289,7 @@ public class BankPositionPlugin extends Plugin
                 return true;
             }
         }
-        // The native optional DEBUG counter also follows this holder while the bank is positioned.
+        // The native optional DEBUG counter also follows this holder while the window is positioned.
         return false;
     }
 
@@ -271,7 +300,7 @@ public class BankPositionPlugin extends Plugin
             return false;
         }
         if (depth > 16 || widget.getType() != WidgetType.LAYER || widget.getContentType() != 0
-            || widget.getActions() != null || widget.getOnOpListener() != null
+            || hasActions(widget) || widget.getOnOpListener() != null
             || widget.getNoClickThrough() || widget.getNoScrollThrough())
         {
             return true;
@@ -292,14 +321,13 @@ public class BankPositionPlugin extends Plugin
         return false;
     }
 
-    private boolean canDrag()
+    private boolean canDrag(InterfaceWindow type)
     {
         if (client.isMenuOpen() || client.getDraggedWidget() != null)
         {
             return false;
         }
-        for (int id : new int[] {InterfaceID.Bankmain.INCINERATOR_CONFIRM,
-            InterfaceID.Bankmain.BANKTAGS_POPUP_STRINGEXPORT_CONTAINER})
+        for (int id : type.modalIds)
         {
             Widget popup = client.getWidget(id);
             if (popup != null && !popup.isHidden())
@@ -307,31 +335,56 @@ public class BankPositionPlugin extends Plugin
                 return false;
             }
         }
+        for (int id : type.popupHolderIds)
+        {
+            // These holders remain visible while empty; only populated content blocks dragging.
+            if (visibleContent(client.getWidget(id), Collections.newSetFromMap(new IdentityHashMap<>()), 0))
+            {
+                return false;
+            }
+        }
         return true;
     }
 
-    private BankPositionDrag.Snapshot snapshot(Widget bank, Widget modal, Rectangle limits)
+    private InterfacePositionDrag.Snapshot snapshot(InterfaceWindow type, Widget window, Widget modal, Rectangle limits)
     {
-        Rectangle bounds = BankPositionGeometry.bounds(bank);
-        Widget titleWidget = client.getWidget(InterfaceID.Bankmain.TITLE);
-        Rectangle title = titleWidget == null || titleWidget.isHidden() ? new Rectangle()
-            : bounds.intersection(BankPositionGeometry.bounds(titleWidget));
+        Rectangle bounds = InterfacePositionGeometry.bounds(window);
+        Widget frame = client.getWidget(type.frameId);
+        Rectangle title;
+        if (type.titleId != -1)
+        {
+            Widget titleWidget = client.getWidget(type.titleId);
+            title = titleWidget == null || titleWidget.isHidden() ? new Rectangle()
+                : bounds.intersection(InterfacePositionGeometry.bounds(titleWidget));
+        }
+        else
+        {
+            // Native frame script 228 creates the title as dynamic TEXT child 1, including alternate themes.
+            Widget frameTitle = frame == null || frame.isHidden() ? null : frame.getChild(1);
+            if (frameTitle != null && !frameTitle.isHidden() && frameTitle.getType() == WidgetType.TEXT)
+            {
+                title = bounds.intersection(InterfacePositionGeometry.bounds(frameTitle));
+            }
+            else
+            {
+                Rectangle header = frame == null || frame.isHidden() ? new Rectangle() : InterfacePositionGeometry.bounds(frame);
+                header.height = Math.min(header.height, 30);
+                title = bounds.intersection(header);
+            }
+        }
         List<Rectangle> excluded = new ArrayList<>();
         Set<Widget> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-        collectButtons(client.getWidget(InterfaceID.Bankmain.FRAME), excluded, visited, 0);
-        for (int id : new int[] {InterfaceID.Bankmain.BANK_TUT, InterfaceID.Bankmain.CAPACITY_LAYER,
-            InterfaceID.Bankmain.MENU_BUTTON, InterfaceID.Bankmain.WORNITEMS_BUTTON,
-            InterfaceID.Bankmain.POPUP_BUTTON_IN, InterfaceID.Bankmain.POPUP_BUTTON_OUT,
-            InterfaceID.Bankmain.POTIONSTORE_BUTTON, InterfaceID.Bankmain.BANKTUT_TOGGLE})
+        collectButtons(frame, excluded, visited, 0);
+        for (int id : type.controlIds)
         {
             Widget control = client.getWidget(id);
             if (control != null && !control.isHidden())
             {
-                excluded.add(BankPositionGeometry.bounds(control));
+                excluded.add(InterfacePositionGeometry.bounds(control));
             }
         }
         String profile = configManager.getProfile() == null ? "" : Long.toString(configManager.getProfile().getId());
-        return new BankPositionDrag.Snapshot(bank, modal, limits, bounds, title, excluded, profile);
+        return new InterfacePositionDrag.Snapshot(window, modal, limits, bounds, title, excluded, profile);
     }
 
     private static void collectButtons(Widget widget, List<Rectangle> excluded,
@@ -341,9 +394,9 @@ public class BankPositionPlugin extends Plugin
         {
             return;
         }
-        if (widget.getActions() != null || widget.getOnOpListener() != null)
+        if (hasActions(widget) || widget.getOnOpListener() != null)
         {
-            excluded.add(BankPositionGeometry.bounds(widget));
+            excluded.add(InterfacePositionGeometry.bounds(widget));
         }
         for (Widget[] children : new Widget[][] {widget.getStaticChildren(), widget.getDynamicChildren()})
         {
@@ -355,6 +408,22 @@ public class BankPositionPlugin extends Plugin
                 }
             }
         }
+    }
+
+    private static boolean hasActions(Widget widget)
+    {
+        String[] actions = widget.getActions();
+        if (actions != null)
+        {
+            for (String action : actions)
+            {
+                if (action != null && !action.isEmpty())
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void restore()
@@ -370,14 +439,15 @@ public class BankPositionPlugin extends Plugin
     {
         drag.cancel();
         areaPosition = null;
-        positionedBank = null;
+        positionedType = null;
+        positionedWindow = null;
         positionedModal = null;
     }
 
     private void clearOwnershipYield()
     {
         yieldedArea = null;
-        yieldedBank = null;
+        yieldedWindow = null;
         yieldedModal = null;
     }
 
@@ -390,9 +460,16 @@ public class BankPositionPlugin extends Plugin
     @Subscribe
     public void onConfigChanged(ConfigChanged event)
     {
-        if (BankPositionConfig.GROUP.equals(event.getGroup()) && "mode".equals(event.getKey()))
+        if (InterfacePositionConfig.GROUP.equals(event.getGroup()))
         {
-            requestReset();
+            for (InterfaceWindow type : InterfaceWindow.values())
+            {
+                if (type.resetsPosition(event.getKey()))
+                {
+                    requestReset();
+                    break;
+                }
+            }
         }
     }
 
@@ -405,7 +482,8 @@ public class BankPositionPlugin extends Plugin
     @Subscribe
     public void onWidgetClosed(WidgetClosed event)
     {
-        if (event.getGroupId() == InterfaceID.BANKMAIN)
+        if ((positionedType != null && event.getGroupId() == positionedType.groupId())
+            || (yieldedWindow != null && event.getGroupId() == (yieldedWindow.getId() >>> 16)))
         {
             restore();
             clearOwnershipYield();

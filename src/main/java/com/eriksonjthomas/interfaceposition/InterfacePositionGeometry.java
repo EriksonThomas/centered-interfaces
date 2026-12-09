@@ -22,7 +22,7 @@
  * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.eriksonjthomas.bankposition;
+package com.eriksonjthomas.interfaceposition;
 
 import java.awt.Dimension;
 import java.awt.Point;
@@ -32,9 +32,9 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 import net.runelite.api.widgets.Widget;
 
-final class BankPositionGeometry
+final class InterfacePositionGeometry
 {
-    private BankPositionGeometry()
+    private InterfacePositionGeometry()
     {
     }
 
@@ -59,24 +59,24 @@ final class BankPositionGeometry
         return new Rectangle(location.x, location.y, widget.getWidth(), widget.getHeight());
     }
 
-    static Point centered(Rectangle limits, Dimension bank, Dimension canvas)
+    static Point centered(Rectangle limits, Dimension window, Dimension canvas)
     {
-        return clamp(new Point((canvas.width - bank.width) / 2, (canvas.height - bank.height) / 2), limits, bank);
+        return clamp(new Point((canvas.width - window.width) / 2, (canvas.height - window.height) / 2), limits, window);
     }
 
-    static Point clamp(Point desired, Rectangle limits, Dimension bank)
+    static Point clamp(Point desired, Rectangle limits, Dimension window)
     {
-        int maxX = limits.x + Math.max(0, limits.width - bank.width);
-        int maxY = limits.y + Math.max(0, limits.height - bank.height);
+        int maxX = limits.x + Math.max(0, limits.width - window.width);
+        int maxY = limits.y + Math.max(0, limits.height - window.height);
         return new Point(Math.max(limits.x, Math.min(maxX, desired.x)),
             Math.max(limits.y, Math.min(maxY, desired.y)));
     }
 
     /** -1 clears a forced axis; choose an adjacent on-canvas pixel instead of losing the override. */
-    static Point safeForcedPosition(Point force, Point target, Dimension canvas, Dimension bank)
+    static Point safeForcedPosition(Point force, Point target, Dimension canvas, Dimension window)
     {
-        Integer x = safeForcedAxis(force.x, target.x, canvas.width - bank.width);
-        Integer y = safeForcedAxis(force.y, target.y, canvas.height - bank.height);
+        Integer x = safeForcedAxis(force.x, target.x, canvas.width - window.width);
+        Integer y = safeForcedAxis(force.y, target.y, canvas.height - window.height);
         return x == null || y == null ? null : new Point(x, y);
     }
 

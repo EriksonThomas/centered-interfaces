@@ -1,4 +1,4 @@
-package com.eriksonjthomas.bankposition;
+package com.eriksonjthomas.interfaceposition;
 
 import java.awt.Canvas;
 import java.awt.Rectangle;
@@ -37,7 +37,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class BankPositionPluginTest
+public class InterfacePositionPluginTest
 {
     private static final Canvas CANVAS = new Canvas();
 
@@ -70,22 +70,22 @@ public class BankPositionPluginTest
         Fixture f = new Fixture();
         f.start();
         f.frame();
-        assertEquals(BankPositionMode.ALWAYS_CENTERED, f.mode);
+        assertEquals(InterfacePositionMode.ALWAYS_CENTERED, f.mode);
         assertTrue(f.press(400, 260).isConsumed());
         assertTrue(f.move(520, 330).isConsumed());
         f.frame();
         assertEquals(new Rectangle(420, 320, 400, 300), f.bank.bounds());
-        assertEquals(BankPositionMode.ALWAYS_CENTERED, f.mode);
+        assertEquals(InterfacePositionMode.ALWAYS_CENTERED, f.mode);
         assertEquals("", f.saved);
         assertTrue(f.release(520, 330).isConsumed());
         f.frame();
-        assertEquals(BankPositionMode.ALT_DRAG, f.mode);
+        assertEquals(InterfacePositionMode.ALT_DRAG, f.mode);
         assertEquals("420,320", f.saved);
         f.frame();
         assertEquals("The next frame must not snap a released drag back to the center",
             new Rectangle(420, 320, 400, 300), f.bank.bounds());
-        verify(f.configManager, times(1)).setConfiguration(BankPositionConfig.GROUP, "mode", BankPositionMode.ALT_DRAG);
-        verify(f.configManager, times(1)).setConfiguration(BankPositionConfig.GROUP, "savedPosition", "420,320");
+        verify(f.configManager, times(1)).setConfiguration(InterfacePositionConfig.GROUP, "mode", InterfacePositionMode.ALT_DRAG);
+        verify(f.configManager, times(1)).setConfiguration(InterfacePositionConfig.GROUP, "savedPosition", "420,320");
     }
 
     @Test
@@ -102,11 +102,11 @@ public class BankPositionPluginTest
             f.frame();
             assertTrue(f.release(400 + jitter, 260).isConsumed());
             f.frame();
-            assertEquals(BankPositionMode.ALWAYS_CENTERED, f.mode);
+            assertEquals(InterfacePositionMode.ALWAYS_CENTERED, f.mode);
             assertEquals("100,150", f.saved);
             assertEquals(new Rectangle(300, 250, 400, 300), f.bank.bounds());
-            verify(f.configManager, never()).setConfiguration(eq(BankPositionConfig.GROUP), eq("mode"), any(BankPositionMode.class));
-            verify(f.configManager, never()).setConfiguration(eq(BankPositionConfig.GROUP), eq("savedPosition"), any());
+            verify(f.configManager, never()).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("mode"), any(InterfacePositionMode.class));
+            verify(f.configManager, never()).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("savedPosition"), any());
         }
     }
 
@@ -124,8 +124,8 @@ public class BankPositionPluginTest
         assertTrue(Math.abs(displayed.y - 91) <= 1);
         assertTrue(f.area.forcedX != -1);
         assertTrue(f.area.forcedY != -1);
-        assertEquals(displayed.getLocation(), BankPositionGeometry.decode(f.saved));
-        assertEquals(BankPositionMode.ALT_DRAG, f.mode);
+        assertEquals(displayed.getLocation(), InterfacePositionGeometry.decode(f.saved));
+        assertEquals(InterfacePositionMode.ALT_DRAG, f.mode);
         for (int frame = 0; frame < 4; frame++)
         {
             f.frame();
@@ -157,11 +157,11 @@ public class BankPositionPluginTest
             }
             assertTrue(f.release(520, 330).isConsumed());
             f.frame();
-            assertEquals(BankPositionMode.ALWAYS_CENTERED, f.mode);
+            assertEquals(InterfacePositionMode.ALWAYS_CENTERED, f.mode);
             assertEquals("100,150", f.saved);
             assertEquals(new Rectangle(300, 250, 400, 300), f.bank.bounds());
-            verify(f.configManager, never()).setConfiguration(eq(BankPositionConfig.GROUP), eq("mode"), any(BankPositionMode.class));
-            verify(f.configManager, never()).setConfiguration(eq(BankPositionConfig.GROUP), eq("savedPosition"), any());
+            verify(f.configManager, never()).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("mode"), any(InterfacePositionMode.class));
+            verify(f.configManager, never()).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("savedPosition"), any());
         }
     }
 
@@ -169,7 +169,7 @@ public class BankPositionPluginTest
     public void manualPositionClampsOnResizeWithoutOverwritingTheSavedPosition() throws Exception
     {
         Fixture f = new Fixture();
-        f.mode = BankPositionMode.ALT_DRAG;
+        f.mode = InterfacePositionMode.ALT_DRAG;
         f.saved = "700,500";
         f.resize(1200, 900);
         f.start();
@@ -184,14 +184,14 @@ public class BankPositionPluginTest
         f.resize(1200, 900);
         f.frame();
         assertEquals(new Rectangle(700, 500, 400, 300), f.bank.bounds());
-        verify(f.configManager, never()).setConfiguration(eq(BankPositionConfig.GROUP), eq("savedPosition"), any());
+        verify(f.configManager, never()).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("savedPosition"), any());
     }
 
     @Test
     public void altTitleDragChangesRealWidgetCoordinatesAndSavesOnlyTheReleasedPosition() throws Exception
     {
         Fixture f = new Fixture();
-        f.mode = BankPositionMode.ALT_DRAG;
+        f.mode = InterfacePositionMode.ALT_DRAG;
         f.start();
         f.frame();
         assertTrue(f.press(400, 260).isConsumed());
@@ -204,7 +204,7 @@ public class BankPositionPluginTest
         f.frame();
         assertEquals("420,320", f.saved);
         f.frame();
-        verify(f.configManager, times(1)).setConfiguration(BankPositionConfig.GROUP, "savedPosition", "420,320");
+        verify(f.configManager, times(1)).setConfiguration(InterfacePositionConfig.GROUP, "savedPosition", "420,320");
         assertTrue(f.plugin.drag.mouseClicked(mouse(MouseEvent.MOUSE_CLICKED, 520, 330, 0, MouseEvent.BUTTON1)).isConsumed());
 
         f.plugin.onWidgetClosed(new WidgetClosed(InterfaceID.BANKMAIN, 0, true));
@@ -219,7 +219,7 @@ public class BankPositionPluginTest
     public void titleControlsInventoryAndOpenPopupsKeepTheirNativeMouseBehavior() throws Exception
     {
         Fixture f = new Fixture();
-        f.mode = BankPositionMode.ALT_DRAG;
+        f.mode = InterfacePositionMode.ALT_DRAG;
         f.start();
         f.frame();
         assertFalse("The close button remains clickable", f.press(680, 260).isConsumed());
@@ -267,7 +267,7 @@ public class BankPositionPluginTest
     public void replacingTheOpenBankInvalidatesAQueuedDragWithoutClickingThrough() throws Exception
     {
         Fixture f = new Fixture();
-        f.mode = BankPositionMode.ALT_DRAG;
+        f.mode = InterfacePositionMode.ALT_DRAG;
         f.start();
         f.frame();
         assertTrue(f.press(400, 260).isConsumed());
@@ -290,7 +290,7 @@ public class BankPositionPluginTest
         for (int change = 0; change < 4; change++)
         {
             Fixture f = new Fixture();
-            f.mode = BankPositionMode.ALT_DRAG;
+            f.mode = InterfacePositionMode.ALT_DRAG;
             f.saved = "150,160";
             f.start();
             f.frame();
@@ -298,9 +298,9 @@ public class BankPositionPluginTest
             f.move(500, 400);
             if (change == 0)
             {
-                f.mode = BankPositionMode.ALWAYS_CENTERED;
+                f.mode = InterfacePositionMode.ALWAYS_CENTERED;
                 ConfigChanged event = new ConfigChanged();
-                event.setGroup(BankPositionConfig.GROUP);
+                event.setGroup(InterfacePositionConfig.GROUP);
                 event.setKey("mode");
                 f.plugin.onConfigChanged(event);
             }
@@ -324,7 +324,7 @@ public class BankPositionPluginTest
             }
             assertTrue(f.release(500, 400).isConsumed());
             f.frame();
-            verify(f.configManager, never()).setConfiguration(eq(BankPositionConfig.GROUP), eq("savedPosition"), any());
+            verify(f.configManager, never()).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("savedPosition"), any());
             Rectangle expected = change == 3 ? new Rectangle(130, 122, 400, 300)
                 : change == 2 ? new Rectangle(150, 160, 400, 300) : new Rectangle(300, 250, 400, 300);
             assertEquals(expected, f.bank.bounds());
@@ -384,19 +384,19 @@ public class BankPositionPluginTest
         assertEquals(new Rectangle(300, 250, 400, 300), f.bank.bounds());
     }
 
-    private static MouseEvent mouse(int type, int x, int y, int modifiers, int button)
+    static MouseEvent mouse(int type, int x, int y, int modifiers, int button)
     {
         return new MouseEvent(CANVAS, type, 1L, modifiers, x, y, 1, false, button);
     }
 
-    private static final class Fixture
+    static final class Fixture
     {
         final Client client = mock(Client.class);
         final ClientThread clientThread = mock(ClientThread.class);
         final ConfigManager configManager = mock(ConfigManager.class);
         final MouseManager mouseManager = mock(MouseManager.class);
-        final BankPositionConfig config = mock(BankPositionConfig.class);
-        final BankPositionPlugin plugin = new BankPositionPlugin();
+        final InterfacePositionConfig config = mock(InterfacePositionConfig.class);
+        final InterfacePositionPlugin plugin = new InterfacePositionPlugin();
         final Map<Integer, Widget> widgets = new HashMap<>();
         final List<Runnable> clientTasks = new ArrayList<>();
         final Node root;
@@ -404,7 +404,7 @@ public class BankPositionPluginTest
         Node modal;
         Node bank;
         Node item;
-        BankPositionMode mode = BankPositionMode.ALWAYS_CENTERED;
+        InterfacePositionMode mode = InterfacePositionMode.ALWAYS_CENTERED;
         String saved = "";
         int canvasWidth = 1000;
         int canvasHeight = 800;
@@ -416,19 +416,20 @@ public class BankPositionPluginTest
             when(client.isResized()).thenReturn(true);
             when(client.getCanvasWidth()).thenAnswer(i -> canvasWidth);
             when(client.getCanvasHeight()).thenAnswer(i -> canvasHeight);
+            when(config.bankEnabled()).thenReturn(true);
             when(config.mode()).thenAnswer(i -> mode);
             when(config.savedPosition()).thenAnswer(i -> saved);
             doAnswer(i -> { saved = i.getArgument(2).toString(); return null; }).when(configManager)
-                .setConfiguration(eq(BankPositionConfig.GROUP), eq("savedPosition"), any());
+                .setConfiguration(eq(InterfacePositionConfig.GROUP), eq("savedPosition"), any());
             doAnswer(i ->
             {
                 mode = i.getArgument(2);
                 ConfigChanged event = new ConfigChanged();
-                event.setGroup(BankPositionConfig.GROUP);
+                event.setGroup(InterfacePositionConfig.GROUP);
                 event.setKey("mode");
                 plugin.onConfigChanged(event);
                 return null;
-            }).when(configManager).setConfiguration(eq(BankPositionConfig.GROUP), eq("mode"), any(BankPositionMode.class));
+            }).when(configManager).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("mode"), any(InterfacePositionMode.class));
             doAnswer(i -> { clientTasks.add(i.getArgument(0)); return null; }).when(clientThread)
                 .invokeLater(any(Runnable.class));
             plugin.client = client;
@@ -508,7 +509,7 @@ public class BankPositionPluginTest
     }
 
     /** Mutable public widget properties, with native drawing and hit testing sharing the parent layout. */
-    private static final class Node
+    static final class Node
     {
         final Widget widget;
         final Node parent;
@@ -518,6 +519,10 @@ public class BankPositionPluginTest
         boolean hidden;
         String[] actions;
         Widget[] children;
+        Widget[] dynamicChildren;
+        Object[] onOp;
+        int type;
+        String text = "";
 
         Node(int id, Node parent, int x, int y, int width, int height)
         {
@@ -548,6 +553,13 @@ public class BankPositionPluginTest
                     case "getScrollY": return scrollY;
                     case "isHidden": return hidden;
                     case "getActions": return actions;
+                    case "getOnOpListener": return onOp;
+                    case "getType": return type;
+                    case "getText": return text;
+                    case "getDynamicChildren": return dynamicChildren;
+                    case "getChild":
+                        int index = invocation.getArgument(0);
+                        return dynamicChildren != null && index >= 0 && index < dynamicChildren.length ? dynamicChildren[index] : null;
                     case "getStaticChildren": return children;
                     case "getBounds": return bounds();
                     case "setForcedPosition":

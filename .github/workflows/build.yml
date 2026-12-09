@@ -1,4 +1,4 @@
-name: Build Bank Position
+name: Build Interface Position
 
 on:
   push:
@@ -23,6 +23,6 @@ jobs:
         run: ./gradlew clean build --no-daemon --console=plain
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: bank-position-plugin
+          name: interface-position-plugin
           path: build/libs/*.jar
           if-no-files-found: error

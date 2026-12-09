@@ -11,4 +11,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'bank-position'
+rootProject.name = 'interface-position'

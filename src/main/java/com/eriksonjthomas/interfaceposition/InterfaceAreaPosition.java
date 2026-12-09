@@ -1,16 +1,16 @@
-package com.eriksonjthomas.bankposition;
+package com.eriksonjthomas.interfaceposition;
 
 import java.awt.Point;
 import net.runelite.api.Client;
 import net.runelite.api.widgets.Widget;
 
 /** Owns only one temporary foreground-container translation, never native size or position inputs. */
-final class BankAreaPosition
+final class InterfaceAreaPosition
 {
     final Widget widget;
     private Point applied;
 
-    BankAreaPosition(Widget widget)
+    InterfaceAreaPosition(Widget widget)
     {
         this.widget = widget;
     }

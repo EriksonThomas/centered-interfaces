@@ -1,4 +1,4 @@
-package com.eriksonjthomas.bankposition;
+package com.eriksonjthomas.interfaceposition;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /** Exercises the native resize listener as well as the plugin's final widget positions. */
-public class BankPositionNativeLayoutTest
+public class InterfacePositionNativeLayoutTest
 {
     @Test
     public void nativeHeightDoesNotFeedBackIntoSuccessiveFramesInLandscapeOrPortrait() throws Exception
@@ -97,7 +97,7 @@ public class BankPositionNativeLayoutTest
     {
         NativeFixture f = new NativeFixture(1280, 800, 334, 161);
         Rectangle nativeBank = f.bank.bounds();
-        f.mode = BankPositionMode.ALT_DRAG;
+        f.mode = InterfacePositionMode.ALT_DRAG;
         f.saved = (nativeBank.x - 1) + "," + (nativeBank.y - 1);
         f.plugin.startUp();
         f.frame();
@@ -205,7 +205,7 @@ public class BankPositionNativeLayoutTest
     private static final class NativeFixture
     {
         final Client client = mock(Client.class);
-        final BankPositionPlugin plugin = new BankPositionPlugin();
+        final InterfacePositionPlugin plugin = new InterfacePositionPlugin();
         final Map<Integer, Widget> widgets = new HashMap<>();
         final List<Node> nodes = new ArrayList<>();
         final Node root;
@@ -217,7 +217,7 @@ public class BankPositionNativeLayoutTest
         int canvasWidth;
         int canvasHeight;
         boolean nativeResizeQueued;
-        BankPositionMode mode = BankPositionMode.ALWAYS_CENTERED;
+        InterfacePositionMode mode = InterfacePositionMode.ALWAYS_CENTERED;
         String saved = "";
 
         NativeFixture(int width, int height, int modalHeight, int group)
@@ -229,7 +229,8 @@ public class BankPositionNativeLayoutTest
             when(client.isResized()).thenReturn(true);
             when(client.getCanvasWidth()).thenAnswer(i -> canvasWidth);
             when(client.getCanvasHeight()).thenAnswer(i -> canvasHeight);
-            BankPositionConfig config = mock(BankPositionConfig.class);
+            InterfacePositionConfig config = mock(InterfacePositionConfig.class);
+            when(config.bankEnabled()).thenReturn(true);
             when(config.mode()).thenAnswer(i -> mode);
             when(config.savedPosition()).thenAnswer(i -> saved);
             plugin.client = client;

@@ -1,4 +1,4 @@
-package com.eriksonjthomas.bankposition;
+package com.eriksonjthomas.interfaceposition;
 
 import java.awt.Canvas;
 import java.awt.Point;
@@ -16,21 +16,21 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 
-public class BankPositionDragTest
+public class InterfacePositionDragTest
 {
     private static final Canvas CANVAS = new Canvas();
 
     @Test
     public void altLeftTitleDragMovesFromTheGrabPointAndConsumesTheEntireGesture()
     {
-        BankPositionDrag drag = new BankPositionDrag();
-        BankPositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
+        InterfacePositionDrag drag = new InterfacePositionDrag();
+        InterfacePositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
         drag.publish(snapshot);
         MouseEvent press = event(MouseEvent.MOUSE_PRESSED, 200, 130, InputEvent.ALT_DOWN_MASK, MouseEvent.BUTTON1);
         assertTrue(drag.mousePressed(press).isConsumed());
         MouseEvent move = event(MouseEvent.MOUSE_DRAGGED, 350, 230, 0, MouseEvent.NOBUTTON);
         assertTrue("A captured gesture stays consumed even after Alt is released", drag.mouseDragged(move).isConsumed());
-        BankPositionDrag.Update update = drag.poll(snapshot);
+        InterfacePositionDrag.Update update = drag.poll(snapshot);
         assertNotNull(update);
         assertEquals(new Point(250, 220), update.point);
         assertFalse(update.released);
@@ -61,8 +61,8 @@ public class BankPositionDragTest
         };
         for (int[] candidate : cases)
         {
-            BankPositionDrag drag = new BankPositionDrag();
-            BankPositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
+            InterfacePositionDrag drag = new InterfacePositionDrag();
+            InterfacePositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
             drag.publish(snapshot);
             MouseEvent press = event(MouseEvent.MOUSE_PRESSED, candidate[0], candidate[1], candidate[2], candidate[3]);
             assertFalse(drag.mousePressed(press).isConsumed());
@@ -74,8 +74,8 @@ public class BankPositionDragTest
     @Test
     public void draggingClampsTheWholeBankToItsAvailableArea()
     {
-        BankPositionDrag drag = new BankPositionDrag();
-        BankPositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
+        InterfacePositionDrag drag = new InterfacePositionDrag();
+        InterfacePositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
         drag.publish(snapshot);
         drag.mousePressed(event(MouseEvent.MOUSE_PRESSED, 200, 130, InputEvent.ALT_DOWN_MASK, MouseEvent.BUTTON1));
         drag.mouseDragged(event(MouseEvent.MOUSE_DRAGGED, 2000, 3000, 0, MouseEvent.NOBUTTON));
@@ -89,14 +89,14 @@ public class BankPositionDragTest
     {
         for (int change = 0; change < 5; change++)
         {
-            BankPositionDrag drag = new BankPositionDrag();
+            InterfacePositionDrag drag = new InterfacePositionDrag();
             Widget bank = mock(Widget.class);
             Widget modal = mock(Widget.class);
-            BankPositionDrag.Snapshot original = snapshot(bank, modal, "profile-a");
+            InterfacePositionDrag.Snapshot original = snapshot(bank, modal, "profile-a");
             drag.publish(original);
             drag.mousePressed(event(MouseEvent.MOUSE_PRESSED, 200, 130, InputEvent.ALT_DOWN_MASK, MouseEvent.BUTTON1));
             drag.mouseDragged(event(MouseEvent.MOUSE_DRAGGED, 350, 230, 0, MouseEvent.NOBUTTON));
-            BankPositionDrag.Snapshot changed = new BankPositionDrag.Snapshot(
+            InterfacePositionDrag.Snapshot changed = new InterfacePositionDrag.Snapshot(
                 change == 0 ? mock(Widget.class) : bank,
                 change == 1 ? mock(Widget.class) : modal,
                 change == 2 ? new Rectangle(0, 0, 800, 600) : original.limits,
@@ -115,8 +115,8 @@ public class BankPositionDragTest
     {
         for (boolean exit : new boolean[]{false, true})
         {
-            BankPositionDrag drag = new BankPositionDrag();
-            BankPositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
+            InterfacePositionDrag drag = new InterfacePositionDrag();
+            InterfacePositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
             drag.publish(snapshot);
             drag.mousePressed(event(MouseEvent.MOUSE_PRESSED, 200, 130, InputEvent.ALT_DOWN_MASK, MouseEvent.BUTTON1));
             if (exit)
@@ -137,8 +137,8 @@ public class BankPositionDragTest
     @Test
     public void aNewPressRecoversWhenTheCancelledGesturesReleaseWasLost()
     {
-        BankPositionDrag drag = new BankPositionDrag();
-        BankPositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
+        InterfacePositionDrag drag = new InterfacePositionDrag();
+        InterfacePositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
         drag.publish(snapshot);
         assertTrue(drag.mousePressed(event(MouseEvent.MOUSE_PRESSED, 200, 130, InputEvent.ALT_DOWN_MASK,
             MouseEvent.BUTTON1)).isConsumed());
@@ -149,7 +149,7 @@ public class BankPositionDragTest
             MouseEvent.BUTTON1)).isConsumed());
         assertTrue(drag.mouseReleased(event(MouseEvent.MOUSE_RELEASED, 270, 165, 0,
             MouseEvent.BUTTON1)).isConsumed());
-        BankPositionDrag.Update update = drag.poll(snapshot);
+        InterfacePositionDrag.Update update = drag.poll(snapshot);
         assertNotNull(update);
         assertEquals(new Point(150, 150), update.point);
         assertTrue(update.released);
@@ -158,8 +158,8 @@ public class BankPositionDragTest
     @Test
     public void resetAndMissingSnapshotsCannotReuseAnOldDrag()
     {
-        BankPositionDrag drag = new BankPositionDrag();
-        BankPositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
+        InterfacePositionDrag drag = new InterfacePositionDrag();
+        InterfacePositionDrag.Snapshot snapshot = snapshot(mock(Widget.class), mock(Widget.class), "profile-a");
         assertFalse(drag.mousePressed(event(MouseEvent.MOUSE_PRESSED, 200, 130, InputEvent.ALT_DOWN_MASK,
             MouseEvent.BUTTON1)).isConsumed());
         drag.publish(snapshot);
@@ -169,9 +169,9 @@ public class BankPositionDragTest
         assertFalse(drag.mouseReleased(event(MouseEvent.MOUSE_RELEASED, 350, 230, 0, MouseEvent.BUTTON1)).isConsumed());
     }
 
-    private static BankPositionDrag.Snapshot snapshot(Widget bank, Widget modal, String profile)
+    private static InterfacePositionDrag.Snapshot snapshot(Widget bank, Widget modal, String profile)
     {
-        return new BankPositionDrag.Snapshot(bank, modal, new Rectangle(0, 0, 1000, 800),
+        return new InterfacePositionDrag.Snapshot(bank, modal, new Rectangle(0, 0, 1000, 800),
             new Rectangle(100, 120, 400, 300), new Rectangle(100, 120, 400, 28),
             List.of(new Rectangle(470, 120, 30, 28), new Rectangle(100, 120, 24, 24)), profile);
     }

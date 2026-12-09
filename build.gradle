@@ -6,7 +6,7 @@ group = 'com.eriksonjthomas'
 version = providers.gradleProperty('pluginVersion').get()
 
 def runeLiteVersion = providers.gradleProperty('runeliteVersion').get()
-def pluginMainClass = 'com.eriksonjthomas.bankposition.BankPositionLauncher'
+def pluginMainClass = 'com.eriksonjthomas.interfaceposition.InterfacePositionLauncher'
 
 java {
     toolchain {
@@ -50,7 +50,7 @@ tasks.named('test') {
 
 tasks.register('run', JavaExec) {
     group = 'application'
-    description = 'Owner-only: start RuneLite with Bank Position.'
+    description = 'Owner-only: start RuneLite with Interface Position.'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = pluginMainClass
     javaLauncher = javaToolchains.launcherFor {

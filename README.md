@@ -1,22 +1,24 @@
-# Bank Position
+# Interface Position
 
-A standalone RuneLite plugin for moving or centering the bank while preserving
-its native size.
+A RuneLite plugin for moving or centering the **Bank**, **Slayer Rewards**, and
+**All Settings** windows while preserving their native size.
 
 ## Features
 
-- **Always centered** keeps the bank centered in the full game canvas, including
+- **Always centered** keeps each supported window centered in the full game canvas, including
   portrait layouts, as the window changes size.
-- Hold **Alt** and left-drag the bank title to move it. A completed drag selects
-  **Alt-drag (saved)** and saves the position separately for each RuneLite profile.
+- Hold **Alt** and left-drag a window's title to move it. A completed drag selects
+  **Alt-drag (saved)** for that window.
+- Each window has its own enable switch, position mode, and saved position in
+  each RuneLite profile.
 - Select **Always centered** again to resume automatic centering.
 
 Supports the **Resizable - Classic** and **Resizable - Modern** game client
 layouts, including Stretched Mode. Fixed mode keeps its native placement.
-The plugin yields when another active modal shares the bank's
-foreground container or when the bank cannot fit its clipping area. The game's
+The plugin yields when another active modal shares the window's
+foreground container or when the window cannot fit its clipping area. The game's
 optional native FPS/debug counter shares that container and moves with it while
-banking; RuneLite's separate FPS overlay is unaffected.
+a supported window is open; RuneLite's separate FPS overlay is unaffected.
 
 Improved Banking and Flexible Bank are declared conflicts.
 
@@ -29,7 +31,7 @@ current development pin is RuneLite 1.13.9.
 .\gradlew.bat clean build
 ```
 
-The standalone artifact is `build/libs/bank-position-0.1.0-SNAPSHOT.jar`.
+The standalone artifact is `build/libs/interface-position-0.1.0-SNAPSHOT.jar`.
 On Linux/macOS use `./gradlew`. After dependencies have been cached, add `--offline`.
 Tests are headless and do not launch RuneLite.
 

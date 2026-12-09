@@ -21,7 +21,7 @@
  * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.eriksonjthomas.bankposition;
+package com.eriksonjthomas.interfaceposition;
 
 import java.awt.Dimension;
 import java.awt.Point;
@@ -34,11 +34,11 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.client.input.MouseAdapter;
 
 /** Shares immutable client-thread geometry with the mouse thread; never accesses live widgets there. */
-final class BankPositionDrag extends MouseAdapter
+final class InterfacePositionDrag extends MouseAdapter
 {
     static final class Snapshot
     {
-        final Widget bank;
+        final Widget window;
         final Widget modal;
         final Rectangle limits;
         final Rectangle bounds;
@@ -46,10 +46,10 @@ final class BankPositionDrag extends MouseAdapter
         final List<Rectangle> excluded;
         final String profile;
 
-        Snapshot(Widget bank, Widget modal, Rectangle limits, Rectangle bounds, Rectangle title,
+        Snapshot(Widget window, Widget modal, Rectangle limits, Rectangle bounds, Rectangle title,
             List<Rectangle> excluded, String profile)
         {
-            this.bank = bank;
+            this.window = window;
             this.modal = modal;
             this.limits = new Rectangle(limits);
             this.bounds = new Rectangle(bounds);
@@ -64,7 +64,7 @@ final class BankPositionDrag extends MouseAdapter
 
         boolean sameContext(Snapshot other)
         {
-            return other != null && bank == other.bank && modal == other.modal
+            return other != null && window == other.window && modal == other.modal
                 && limits.equals(other.limits) && bounds.width == other.bounds.width
                 && bounds.height == other.bounds.height && Objects.equals(profile, other.profile);
         }
@@ -119,7 +119,7 @@ final class BankPositionDrag extends MouseAdapter
         }
         moved = true;
         Point desired = new Point(start.bounds.x + dx, start.bounds.y + dy);
-        Update update = new Update(BankPositionGeometry.clamp(desired, start.limits,
+        Update update = new Update(InterfacePositionGeometry.clamp(desired, start.limits,
             new Dimension(start.bounds.width, start.bounds.height)), released);
         if (released)
         {
@@ -136,7 +136,7 @@ final class BankPositionDrag extends MouseAdapter
         point = null;
         released = false;
         moved = false;
-        // Finish consuming a captured gesture even if the bank closes before its release.
+        // Finish consuming a captured gesture even if the window closes before its release.
     }
 
     synchronized void reset()

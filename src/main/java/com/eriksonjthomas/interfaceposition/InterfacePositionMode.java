@@ -1,13 +1,13 @@
-package com.eriksonjthomas.bankposition;
+package com.eriksonjthomas.interfaceposition;
 
-public enum BankPositionMode
+public enum InterfacePositionMode
 {
     ALWAYS_CENTERED("Always centered"),
     ALT_DRAG("Alt-drag (saved)");
 
     private final String label;
 
-    BankPositionMode(String label)
+    InterfacePositionMode(String label)
     {
         this.label = label;
     }
