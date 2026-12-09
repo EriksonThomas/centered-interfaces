@@ -65,6 +65,14 @@ enum InterfaceWindow
         InterfacePositionConfig::grandExchangeSavedPosition,
         new int[0], new int[0], new int[] {InterfaceID.GeHistory.EXCHANGE}),
 
+    COMBAT_TASKS(InterfaceID.CaTasks.INFINITY, InterfaceID.CaTasks.UNIVERSE, InterfaceID.CaTasks.FRAME,
+        -1, "combatTasksEnabled", "combatTasksMode", "combatTasksSavedPosition",
+        InterfacePositionConfig::combatTasksEnabled, InterfacePositionConfig::combatTasksMode,
+        InterfacePositionConfig::combatTasksSavedPosition,
+        new int[] {InterfaceID.CaTasks.BURGER_MENU_OVERLAY, InterfaceID.CaTasks.BURGER_MENU_FRAME,
+            InterfaceID.CaTasks.TUTORIAL_HIGHLIGHT, InterfaceID.CaTasks.DROPDOWN_CONTAINER},
+        new int[] {InterfaceID.CaTasks.TOOLTIP}, new int[] {InterfaceID.CaTasks.BURGER_BTN_MENU}),
+
     COLLECTION_LOG(InterfaceID.Collection.INFINITY, InterfaceID.Collection.UNIVERSE, InterfaceID.Collection.FRAME,
         -1, "collectionLogEnabled", "collectionLogMode", "collectionLogSavedPosition",
         InterfacePositionConfig::collectionLogEnabled, InterfacePositionConfig::collectionLogMode,

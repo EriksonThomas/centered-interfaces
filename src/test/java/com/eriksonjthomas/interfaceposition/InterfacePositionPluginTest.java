@@ -399,6 +399,7 @@ public class InterfacePositionPluginTest
         final InterfacePositionPlugin plugin = new InterfacePositionPlugin();
         final Map<Integer, Widget> widgets = new HashMap<>();
         final List<Runnable> clientTasks = new ArrayList<>();
+        final int layoutGroup;
         final Node root;
         final Node area;
         Node modal;
@@ -411,6 +412,12 @@ public class InterfacePositionPluginTest
 
         Fixture()
         {
+            this(161);
+        }
+
+        Fixture(int layoutGroup)
+        {
+            this.layoutGroup = layoutGroup;
             when(client.getWidget(anyInt())).thenAnswer(i -> widgets.get(i.<Integer>getArgument(0)));
             when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
             when(client.isResized()).thenReturn(true);
@@ -437,9 +444,9 @@ public class InterfacePositionPluginTest
             plugin.configManager = configManager;
             plugin.mouseManager = mouseManager;
             plugin.config = config;
-            root = node((161 << 16) | 34, null, 0, 0, 1000, 800);
-            Node layer = node((161 << 16) | 94, root, 0, 0, 1000, 800);
-            area = node((161 << 16) | 15, layer, 20, 30, 960, 740);
+            root = node((layoutGroup << 16) | (layoutGroup == 164 ? 66 : 34), null, 0, 0, 1000, 800);
+            Node layer = node((layoutGroup << 16) | (layoutGroup == 164 ? 91 : 94), root, 0, 0, 1000, 800);
+            area = node((layoutGroup << 16) | 15, layer, 20, 30, 960, 740);
             area.scrollX = 5;
             area.scrollY = 7;
             installBank();
@@ -447,7 +454,7 @@ public class InterfacePositionPluginTest
 
         void installBank()
         {
-            modal = node((161 << 16) | 16, area, 100, 80, 900, 700);
+            modal = node((layoutGroup << 16) | 16, area, 100, 80, 900, 700);
             modal.scrollX = 3;
             modal.scrollY = 4;
             Node infinite = node(InterfaceID.Bankmain.INFINITE, modal, 8, 10, 600, 500);

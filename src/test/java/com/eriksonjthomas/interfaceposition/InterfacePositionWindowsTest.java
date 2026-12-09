@@ -542,6 +542,29 @@ public class InterfacePositionWindowsTest
     }
 
     @Test
+    public void combatTaskMenusDropdownsAndTutorialKeepTheirNativeInput() throws Exception
+    {
+        for (int id : new int[]{InterfaceID.CaTasks.BURGER_MENU_FRAME,
+            InterfaceID.CaTasks.DROPDOWN_CONTAINER, InterfaceID.CaTasks.TUTORIAL_HIGHLIGHT})
+        {
+            Windows f = new Windows();
+            Window tasks = f.open(Target.COMBAT_TASKS);
+            Node blocker = f.base.node(id, tasks.window, 5, 30, 180, 160);
+            blocker.hidden = true;
+            f.base.start();
+            f.base.frame();
+            Point title = titlePoint(tasks);
+            assertTrue(f.base.press(title.x, title.y).isConsumed());
+            f.base.release(title.x, title.y);
+            f.base.frame();
+            blocker.hidden = false;
+            f.base.frame();
+            assertFalse(f.base.press(title.x, title.y).isConsumed());
+            assertEquals(centered(f.base, tasks.window), tasks.window.bounds());
+        }
+    }
+
+    @Test
     public void geHistoryAndOffersSharePlacementWhileHistoryControlsRemainNative() throws Exception
     {
         Windows f = new Windows();
@@ -713,6 +736,130 @@ public class InterfacePositionWindowsTest
         }
     }
 
+    @Test
+    public void floatingSettingsAndSkillGuidesCenterInBothResizableLayouts() throws Exception
+    {
+        for (int group : new int[]{161, 164})
+        {
+            for (Target target : new Target[]{Target.SETTINGS, Target.SKILL_GUIDE})
+            {
+                Windows f = new Windows(group);
+                Window window = floatingWindow(f, target);
+                Rectangle nativeBounds = window.window.bounds();
+                int originalX = window.window.originalX;
+                int originalY = window.window.originalY;
+                f.base.start();
+                for (int frame = 0; frame < 5; frame++)
+                {
+                    f.base.frame();
+                    assertEquals("Floating windows use the full logical canvas", centered(f.base, window.window), window.window.bounds());
+                    assertEquals(800, window.window.height);
+                    assertEquals(originalX, window.window.originalX);
+                    assertEquals(originalY, window.window.originalY);
+                    assertEquals(new Rectangle(window.window.bounds().x + 40, window.window.bounds().y + 70, 32, 32), window.content.bounds());
+                }
+                Point title = titlePoint(window);
+                assertTrue("Alt-drag remains available on a floating interface", f.base.press(title.x, title.y).isConsumed());
+                f.base.release(title.x, title.y);
+                f.base.plugin.shutDown();
+                f.base.flushClientTasks();
+                assertEquals(nativeBounds, window.window.bounds());
+            }
+        }
+    }
+
+    @Test
+    public void anotherActiveForegroundBranchPreventsMovingAFloatingInterface() throws Exception
+    {
+        for (int group : new int[]{161, 164})
+        {
+            for (int sibling : new int[]{16, 17})
+            {
+                Windows f = new Windows(group);
+                Window window = floatingWindow(f, Target.SETTINGS);
+                Rectangle nativeBounds = window.window.bounds();
+                Node other = f.base.node((group << 16) | sibling, f.base.area, 0, 0, 512, 334);
+                Node message = f.base.node(9_100_500, other, 10, 10, 100, 30);
+                message.type = WidgetType.TEXT;
+                message.text = "Another interface";
+                other.dynamicChildren = new Widget[]{message.widget};
+                f.base.start();
+                f.base.frame();
+                assertEquals("A sibling modal must not move indirectly", nativeBounds, window.window.bounds());
+                assertEquals(-1, f.base.area.forcedX);
+                message.hidden = true;
+                f.base.frame();
+                assertEquals("An empty sibling holder is harmless", centered(f.base, window.window), window.window.bounds());
+            }
+        }
+    }
+
+    @Test
+    public void knownMainCrmBranchCanPositionAnAllowlistedWindow() throws Exception
+    {
+        for (int group : new int[]{161, 164})
+        {
+            Windows f = new Windows(group);
+            Node holder = f.base.node((group << 16) | 17, f.base.area, 0, 0, 512, 334);
+            f.base.modal = holder;
+            Window tasks = f.open(Target.COMBAT_TASKS);
+            Node root = tasks.window.parent;
+            root.x = root.originalX = root.y = root.originalY = 0;
+            root.scrollX = root.scrollY = 0;
+            root.width = root.originalWidth = 512;
+            root.height = root.originalHeight = 334;
+            tasks.window.x = tasks.window.originalX = 16;
+            tasks.window.y = tasks.window.originalY = 10;
+            holder.children = new Widget[]{root.widget};
+            root.children = new Widget[]{tasks.window.widget};
+            f.base.start();
+            f.base.frame();
+            assertEquals(centered(f.base, tasks.window), tasks.window.bounds());
+            assertEquals(16, tasks.window.originalX);
+            assertEquals(10, tasks.window.originalY);
+            assertEquals(480, tasks.window.width);
+            assertEquals(314, tasks.window.height);
+        }
+    }
+
+    @Test
+    public void unknownForegroundSlotsRemainUntouchedEvenForAnAllowlistedWindow() throws Exception
+    {
+        for (int group : new int[]{161, 164})
+        {
+            Windows f = new Windows(group);
+            f.base.modal = f.base.node((group << 16) | 95, f.base.area, 0, 0, 900, 700);
+            Window window = f.open(Target.SETTINGS);
+            Rectangle nativeBounds = window.window.bounds();
+            f.base.start();
+            f.base.frame();
+            assertEquals(nativeBounds, window.window.bounds());
+            assertEquals(-1, f.base.area.forcedX);
+            assertEquals(-1, f.base.area.forcedY);
+        }
+    }
+
+    private static Window floatingWindow(Windows f, Target target)
+    {
+        f.base.resize(1000, 1200);
+        Node floating = f.base.node((f.base.layoutGroup << 16) | 18, f.base.area, 0, 0, f.base.area.width, f.base.area.height);
+        floating.widthMode = floating.heightMode = 1;
+        f.base.modal = floating;
+        Window window = f.open(target);
+        Node root = window.window.parent;
+        root.height = root.originalHeight = 1000;
+        window.window.width = window.window.originalWidth = target == Target.SKILL_GUIDE ? 620 : 512;
+        window.window.height = window.window.originalHeight = 800;
+        window.title.parent.width = window.title.parent.originalWidth = window.window.width;
+        window.title.parent.height = window.title.parent.originalHeight = 800;
+        window.title.width = window.title.originalWidth = window.window.width - 12;
+        window.close.x = window.close.originalX = window.window.width - 29;
+        // Populate the active branch: it must be excluded from shared-sibling conflict detection.
+        floating.children = new Widget[]{root.widget};
+        root.children = new Widget[]{window.window.widget};
+        return window;
+    }
+
     private static Node nativePreview(Windows f, Target target, Window window)
     {
         int id = target == Target.SKILL_GUIDE ? InterfaceID.SkillGuideV2.RESIZE_PREVIEW : InterfaceID.Collection.RESIZE_PREVIEW;
@@ -761,7 +908,11 @@ public class InterfacePositionWindowsTest
             InterfaceID.Collection.FRAME, -1,
             InterfaceID.Collection.BURGER_MENU_OVERLAY, InterfaceID.Collection.CLOSE,
             "collectionLog", 500, 314, InterfaceID.Collection.BURGER_BTN_MENU,
-            InterfaceID.Collection.SEARCH_TOGGLE_CLICKZONE, InterfaceID.Collection.SEARCH_BUTTON, InterfaceID.Collection.SEARCH_TOGGLE);
+            InterfaceID.Collection.SEARCH_TOGGLE_CLICKZONE, InterfaceID.Collection.SEARCH_BUTTON, InterfaceID.Collection.SEARCH_TOGGLE),
+        COMBAT_TASKS(InterfaceID.CaTasks.INFINITY, InterfaceID.CaTasks.UNIVERSE,
+            InterfaceID.CaTasks.FRAME, InterfaceID.CaTasks.TOOLTIP,
+            InterfaceID.CaTasks.BURGER_MENU_OVERLAY, -1, "combatTasks", 480, 314,
+            InterfaceID.CaTasks.BURGER_BTN_MENU);
 
         final int rootId, windowId, frameId, popupId, blockerId, closeId, width, height;
         final int[] headerControlIds;
@@ -800,7 +951,7 @@ public class InterfacePositionWindowsTest
 
     private static final class Windows
     {
-        final Fixture base = new Fixture();
+        final Fixture base;
         final Map<Target, InterfacePositionMode> modes = new EnumMap<>(Target.class);
         final Map<Target, String> saved = new EnumMap<>(Target.class);
         final Map<Target, Boolean> enabled = new EnumMap<>(Target.class);
@@ -808,6 +959,12 @@ public class InterfacePositionWindowsTest
 
         Windows()
         {
+            this(161);
+        }
+
+        Windows(int layoutGroup)
+        {
+            base = new Fixture(layoutGroup);
             for (Target target : Target.values())
             {
                 modes.put(target, InterfacePositionMode.ALWAYS_CENTERED);
@@ -843,6 +1000,9 @@ public class InterfacePositionWindowsTest
             when(base.config.collectionLogEnabled()).thenAnswer(i -> enabled.get(Target.COLLECTION_LOG));
             when(base.config.collectionLogMode()).thenAnswer(i -> modes.get(Target.COLLECTION_LOG));
             when(base.config.collectionLogSavedPosition()).thenAnswer(i -> saved.get(Target.COLLECTION_LOG));
+            when(base.config.combatTasksEnabled()).thenAnswer(i -> enabled.get(Target.COMBAT_TASKS));
+            when(base.config.combatTasksMode()).thenAnswer(i -> modes.get(Target.COMBAT_TASKS));
+            when(base.config.combatTasksSavedPosition()).thenAnswer(i -> saved.get(Target.COMBAT_TASKS));
         }
 
         void changed(String key)

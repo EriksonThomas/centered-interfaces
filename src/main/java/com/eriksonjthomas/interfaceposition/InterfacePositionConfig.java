@@ -14,26 +14,29 @@ public interface InterfacePositionConfig extends Config
     @ConfigSection(name = "Bank", description = "Bank window positioning", position = 0, closedByDefault = true)
     String BANK_SECTION = "bank";
 
-    @ConfigSection(name = "Slayer Rewards", description = "Slayer Rewards window positioning", position = 1, closedByDefault = true)
+    @ConfigSection(name = "Slayer Rewards", description = "Slayer Rewards window positioning", position = 8, closedByDefault = true)
     String SLAYER_SECTION = "slayerRewards";
 
-    @ConfigSection(name = "Settings", description = "All Settings window positioning", position = 2, closedByDefault = true)
+    @ConfigSection(name = "Settings", description = "All Settings window positioning", position = 5, closedByDefault = true)
     String SETTINGS_SECTION = "settings";
 
-    @ConfigSection(name = "Skill guides", description = "Skill guides window positioning", position = 3, closedByDefault = true)
+    @ConfigSection(name = "Skill guides", description = "Skill guides window positioning", position = 7, closedByDefault = true)
     String SKILL_GUIDE_SECTION = "skillGuide";
 
-    @ConfigSection(name = "Shops", description = "Shops window positioning", position = 4, closedByDefault = true)
+    @ConfigSection(name = "Shops", description = "Shops window positioning", position = 6, closedByDefault = true)
     String SHOP_SECTION = "shop";
 
-    @ConfigSection(name = "Deposit boxes", description = "Deposit boxes window positioning", position = 5, closedByDefault = true)
+    @ConfigSection(name = "Deposit boxes", description = "Deposit boxes window positioning", position = 3, closedByDefault = true)
     String DEPOSIT_BOX_SECTION = "depositBox";
 
-    @ConfigSection(name = "Grand Exchange", description = "Grand Exchange window positioning", position = 6, closedByDefault = true)
+    @ConfigSection(name = "Grand Exchange", description = "Grand Exchange window positioning", position = 4, closedByDefault = true)
     String GRAND_EXCHANGE_SECTION = "grandExchange";
 
-    @ConfigSection(name = "Collection Log", description = "Collection Log window positioning", position = 7, closedByDefault = true)
+    @ConfigSection(name = "Collection Log", description = "Collection Log window positioning", position = 1, closedByDefault = true)
     String COLLECTION_LOG_SECTION = "collectionLog";
+
+    @ConfigSection(name = "Combat Tasks", description = "Combat Tasks window positioning", position = 2, closedByDefault = true)
+    String COMBAT_TASKS_SECTION = "combatTasks";
 
     @ConfigItem(keyName = "bankEnabled", name = "Reposition bank", section = BANK_SECTION, position = 0,
         description = "Enable centering and Alt-drag for the bank.")
@@ -199,6 +202,27 @@ public interface InterfacePositionConfig extends Config
     @ConfigItem(keyName = "collectionLogSavedPosition", name = "Saved Collection Log position", hidden = true,
         description = "Collection Log position in logical canvas pixels, saved in the current RuneLite profile.")
     default String collectionLogSavedPosition()
+    {
+        return "";
+    }
+
+    @ConfigItem(keyName = "combatTasksEnabled", name = "Reposition Combat Tasks", section = COMBAT_TASKS_SECTION, position = 0,
+        description = "Enable centering and Alt-drag for Combat Tasks.")
+    default boolean combatTasksEnabled()
+    {
+        return true;
+    }
+
+    @ConfigItem(keyName = "combatTasksMode", name = "Position mode", section = COMBAT_TASKS_SECTION, position = 1,
+        description = "Center Combat Tasks or use its saved position. Alt-drag the title in either mode to save a position.")
+    default InterfacePositionMode combatTasksMode()
+    {
+        return InterfacePositionMode.ALWAYS_CENTERED;
+    }
+
+    @ConfigItem(keyName = "combatTasksSavedPosition", name = "Saved Combat Tasks position", hidden = true,
+        description = "Combat Tasks position in logical canvas pixels, saved in the current RuneLite profile.")
+    default String combatTasksSavedPosition()
     {
         return "";
     }

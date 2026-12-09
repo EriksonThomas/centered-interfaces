@@ -2,8 +2,8 @@
 
 Move or center native game windows while preserving their size.
 
-Supported windows: **Bank**, **Slayer Rewards**, **All Settings**, **Skill guides**,
-**Shops**, **Deposit boxes**, **Grand Exchange**, and **Collection Log**.
+Supported windows: **Bank**, **Collection Log**, **Combat Tasks**, **Deposit boxes**,
+**Grand Exchange**, **All Settings**, **Shops**, **Skill guides**, and **Slayer Rewards**.
 
 ## Features
 
@@ -12,7 +12,7 @@ Supported windows: **Bank**, **Slayer Rewards**, **All Settings**, **Skill guide
 - Hold **Alt** and left-drag a window's title to move it. A completed drag selects
   **Alt-drag (saved)** for that window.
 - Each window has its own enable switch, position mode, and saved position in
-  each RuneLite profile.
+  each RuneLite profile. Settings sections are listed alphabetically.
 - Select **Always centered** again to resume automatic centering.
 - Skill guides share one position across skills; shops and deposit boxes each
   share a position across their locations.

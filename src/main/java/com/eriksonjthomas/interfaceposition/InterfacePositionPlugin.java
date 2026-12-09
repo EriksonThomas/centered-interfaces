@@ -33,6 +33,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import javax.inject.Inject;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.BeforeRender;
@@ -53,6 +54,7 @@ import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 
+@Slf4j
 @PluginDescriptor(
     name = "Centered Interfaces",
     configName = InterfacePositionConfig.GROUP,
@@ -73,6 +75,7 @@ public class InterfacePositionPlugin extends Plugin
     private volatile boolean active;
     private volatile boolean resetRequested;
     private volatile long lifecycle;
+    private String diagnosticState;
     private InterfaceAreaPosition areaPosition;
     private InterfaceWindow positionedType;
     private Widget positionedRoot;
@@ -129,11 +132,13 @@ public class InterfacePositionPlugin extends Plugin
             restore();
             clearOwnershipYield();
             resetRequested = false;
+            diagnosticState = null;
         }
         InterfaceWindow type = findWindow();
         if (type == null)
         {
             restore();
+            reportState(null, "no unique enabled window", null, null, null, null);
             return;
         }
         Widget window = client.getWidget(type.windowId);
@@ -150,10 +155,12 @@ public class InterfacePositionPlugin extends Plugin
             || !knownForeground(area, modal, limits))
         {
             restore();
+            reportState(type, "unsupported native layout", window, infinite, modal, area);
             return;
         }
         if (yieldedArea == area && yieldedRoot == infinite && yieldedWindow == window && yieldedModal == modal)
         {
+            reportState(type, "yielding to another position owner", window, infinite, modal, area);
             return;
         }
         clearOwnershipYield();
@@ -171,6 +178,7 @@ public class InterfacePositionPlugin extends Plugin
             {
                 yieldPosition(area, infinite, window, modal);
             }
+            reportState(type, "native move or resize in progress", window, infinite, modal, area);
             return;
         }
         if (areaPosition == null)
@@ -187,6 +195,7 @@ public class InterfacePositionPlugin extends Plugin
             || area.getRelativeX() != area.getOriginalX() || area.getRelativeY() != area.getOriginalY())
         {
             yieldPosition(area, infinite, window, modal);
+            reportState(type, "native position owned elsewhere", window, infinite, modal, area);
             return;
         }
 
@@ -195,11 +204,17 @@ public class InterfacePositionPlugin extends Plugin
         if (size.width <= 0 || size.height <= 0 || limits.width < size.width || limits.height < size.height
             || !InterfacePositionGeometry.bounds(area).contains(nativeWindow)
             || !InterfacePositionGeometry.bounds(modal).contains(nativeWindow)
-            || !InterfacePositionGeometry.bounds(infinite).contains(nativeWindow)
-            || occupiedSharedForeground(area))
+            || !InterfacePositionGeometry.bounds(infinite).contains(nativeWindow))
         {
-            // A position-only translation cannot repair an already clipping or occupied native envelope.
+            // A position-only translation cannot repair an already clipping native envelope.
             restore();
+            reportState(type, "window exceeds native clipping bounds", window, infinite, modal, area);
+            return;
+        }
+        if (occupiedSharedForeground(area, modal))
+        {
+            restore();
+            reportState(type, "another foreground slot is occupied", window, infinite, modal, area);
             return;
         }
 
@@ -225,9 +240,11 @@ public class InterfacePositionPlugin extends Plugin
         if (force == null)
         {
             restore();
+            reportState(type, "translation outside API range", window, infinite, modal, area);
             return;
         }
         areaPosition.apply(force);
+        reportState(type, "positioning", window, infinite, modal, area);
         if (update != null && update.released)
         {
             // Save the actual displayed position, including a possible one-pixel sentinel adjustment.
@@ -239,6 +256,31 @@ public class InterfacePositionPlugin extends Plugin
             }
         }
         drag.publish(draggable ? snapshot(type, window, modal, limits) : null);
+    }
+
+    private void reportState(InterfaceWindow type, String state, Widget window, Widget root, Widget holder, Widget area)
+    {
+        if (!log.isDebugEnabled())
+        {
+            return;
+        }
+        String next = type + ":" + state;
+        if (next.equals(diagnosticState))
+        {
+            return;
+        }
+        diagnosticState = next;
+        // Log only transitions, with geometry/IDs rather than widget text or account information.
+        log.debug("Centered Interfaces {}: window={} root={} holder={} area={} canvas={}x{}",
+            next, describe(window), describe(root), describe(holder), describe(area),
+            client.getCanvasWidth(), client.getCanvasHeight());
+    }
+
+    private static String describe(Widget widget)
+    {
+        return widget == null ? "none" : (widget.getId() >>> 16) + ":" + (widget.getId() & 0xffff)
+            + " " + InterfacePositionGeometry.bounds(widget)
+            + " sizeModes=" + widget.getWidthMode() + "," + widget.getHeightMode();
     }
 
     private InterfaceWindow findWindow()
@@ -300,13 +342,17 @@ public class InterfacePositionPlugin extends Plugin
         int outerId;
         int rootId;
         if (area.getId() == InterfaceID.ToplevelOsrsStretch.HUD_CONTAINER_FRONT
-            && modal.getId() == InterfaceID.ToplevelOsrsStretch.MAINMODAL)
+            && (modal.getId() == InterfaceID.ToplevelOsrsStretch.MAINMODAL
+                || modal.getId() == InterfaceID.ToplevelOsrsStretch.MAINCRM
+                || modal.getId() == InterfaceID.ToplevelOsrsStretch.FLOATER))
         {
             outerId = (group << 16) | 94;
             rootId = (group << 16) | 34;
         }
         else if (area.getId() == InterfaceID.ToplevelPreEoc.HUD_CONTAINER_FRONT
-            && modal.getId() == InterfaceID.ToplevelPreEoc.MAINMODAL)
+            && (modal.getId() == InterfaceID.ToplevelPreEoc.MAINMODAL
+                || modal.getId() == InterfaceID.ToplevelPreEoc.MAINCRM
+                || modal.getId() == InterfaceID.ToplevelPreEoc.FLOATER))
         {
             outerId = (group << 16) | 91;
             rootId = (group << 16) | 66;
@@ -323,13 +369,19 @@ public class InterfacePositionPlugin extends Plugin
             && area.getYPositionMode() == WidgetPositionMode.ABSOLUTE_TOP;
     }
 
-    private boolean occupiedSharedForeground(Widget area)
+    private boolean occupiedSharedForeground(Widget area, Widget activeHolder)
     {
-        int group = area.getId() & 0xffff0000;
-        // MAINCRM and FLOATER share this holder. Empty native containers are harmless; live content is not.
-        for (int child : new int[] {17, 18})
+        // Supported windows may use any of these native slots. Inspect only the other slots:
+        // counting our own FLOATER content as a competing interface prevents it from ever moving.
+        int[] slots = area.getId() == InterfaceID.ToplevelOsrsStretch.HUD_CONTAINER_FRONT
+            ? new int[] {InterfaceID.ToplevelOsrsStretch.MAINMODAL, InterfaceID.ToplevelOsrsStretch.MAINCRM,
+                InterfaceID.ToplevelOsrsStretch.FLOATER}
+            : new int[] {InterfaceID.ToplevelPreEoc.MAINMODAL, InterfaceID.ToplevelPreEoc.MAINCRM,
+                InterfaceID.ToplevelPreEoc.FLOATER};
+        for (int id : slots)
         {
-            if (visibleContent(client.getWidget(group | child),
+            Widget sibling = client.getWidget(id);
+            if (sibling != activeHolder && visibleContent(sibling,
                 Collections.newSetFromMap(new IdentityHashMap<>()), 0))
             {
                 return true;
