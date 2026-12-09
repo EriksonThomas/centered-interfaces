@@ -9,6 +9,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetType;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.ProfileChanged;
 import org.junit.Test;
 
 import static com.eriksonjthomas.interfaceposition.InterfacePositionPluginTest.Fixture;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.when;
 public class InterfacePositionWindowsTest
 {
     @Test
-    public void bothNewWindowsCenterAcrossCanvasShapesWithoutResizingTheirContent() throws Exception
+    public void supportedWindowsCenterAcrossCanvasShapesWithoutResizingTheirContent() throws Exception
     {
         for (Target target : Target.values())
         {
@@ -101,6 +102,14 @@ public class InterfacePositionWindowsTest
         f.saved.put(Target.SLAYER, "200,210");
         f.modes.put(Target.SETTINGS, InterfacePositionMode.ALT_DRAG);
         f.saved.put(Target.SETTINGS, "300,80");
+        for (Target target : Target.values())
+        {
+            if (target != Target.SLAYER && target != Target.SETTINGS)
+            {
+                f.modes.put(target, InterfacePositionMode.ALT_DRAG);
+                f.saved.put(target, (120 + target.ordinal() * 20) + ",150");
+            }
+        }
         f.base.start();
         for (int repeat = 0; repeat < 2; repeat++)
         {
@@ -113,6 +122,12 @@ public class InterfacePositionWindowsTest
             Window settings = f.open(Target.SETTINGS);
             f.base.frame();
             assertEquals(new Point(300, 80), settings.window.bounds().getLocation());
+            for (Target target : Target.values())
+            {
+                Window window = f.open(target);
+                f.base.frame();
+                assertEquals(InterfacePositionGeometry.decode(f.saved.get(target)), window.window.bounds().getLocation());
+            }
         }
         assertEquals("rsabBankPosition", InterfacePositionConfig.GROUP);
     }
@@ -197,6 +212,7 @@ public class InterfacePositionWindowsTest
     {
         for (Target target : Target.values())
         {
+            if (target.popupId == -1) continue;
             Windows f = new Windows();
             Window window = f.open(target);
             Node popup = f.base.node(target.popupId, window.window, 0, 0, window.window.width, window.window.height);
@@ -223,10 +239,10 @@ public class InterfacePositionWindowsTest
     {
         for (Target target : Target.values())
         {
+            if (target.blockerId == -1) continue;
             Windows f = new Windows();
             Window window = f.open(target);
-            int id = target == Target.SLAYER ? InterfaceID.SlayerRewards.CONFIRM : InterfaceID.Settings.DROPDOWN_CONTAINER;
-            Node blocker = f.base.node(id, window.window, 20, 50, 200, 180);
+            Node blocker = f.base.node(target.blockerId, window.window, 20, 50, 200, 180);
             blocker.hidden = true;
             f.base.start();
             f.base.frame();
@@ -253,14 +269,10 @@ public class InterfacePositionWindowsTest
             assertFalse("Close must remain clickable", f.base.press(close.x + 2, close.y + 2).isConsumed());
             Rectangle content = window.content.bounds();
             assertFalse("Content clicks are not title drags", f.base.press(content.x + 2, content.y + 2).isConsumed());
-            if (target == Target.SETTINGS)
+            for (int id : target.headerControlIds)
             {
-                for (int id : new int[]{InterfaceID.Settings.TOOLTIP_INSIDE_IF_CLICKZONE,
-                    InterfaceID.Settings.DECLUTTER_BUTTON_CLICKZONE})
-                {
-                    Rectangle button = f.base.widgets.get(id).getBounds();
-                    assertFalse("Settings header controls remain native", f.base.press(button.x + 2, button.y + 2).isConsumed());
-                }
+                Rectangle button = f.base.widgets.get(id).getBounds();
+                assertFalse("Header controls remain native for " + target, f.base.press(button.x + 2, button.y + 2).isConsumed());
             }
             Point title = titlePoint(window);
             assertTrue(f.base.press(title.x, title.y).isConsumed());
@@ -283,7 +295,7 @@ public class InterfacePositionWindowsTest
             Window valid = f.open(target);
             valid.window.hidden = true;
             // Correct group ID alone does not authorize moving a window under a different parent.
-            Node malformed = f.base.node(target.windowId, f.base.modal, 10, 10, 300, 200);
+            Node malformed = f.base.node(target.windowId, f.base.area, 10, 10, 300, 200);
             Rectangle before = malformed.bounds();
             f.base.frame();
             assertEquals(before, malformed.bounds());
@@ -346,8 +358,11 @@ public class InterfacePositionWindowsTest
             f.base.resize(1000, 1200);
             f.base.modal.height = f.base.modal.originalHeight = 1050;
             Window window = f.open(target);
-            Node root = window.window.parent;
-            root.height = root.originalHeight = 1000;
+            if (target.rootId != target.windowId)
+            {
+                Node root = window.window.parent;
+                root.height = root.originalHeight = 1000;
+            }
             f.base.start();
             for (int height : new int[]{325, 600, 800, 334})
             {
@@ -384,6 +399,326 @@ public class InterfacePositionWindowsTest
         assertEquals(settingsNative, settings.window.bounds());
     }
 
+    @Test
+    public void switchingSkillContentAndNativeSizeKeepsTheUsersGuidePosition() throws Exception
+    {
+        Windows f = new Windows();
+        f.base.resize(1400, 1200);
+        f.base.modal.height = f.base.modal.originalHeight = 1050;
+        f.modes.put(Target.SKILL_GUIDE, InterfacePositionMode.ALT_DRAG);
+        f.saved.put(Target.SKILL_GUIDE, "300,200");
+        Window guide = f.open(Target.SKILL_GUIDE);
+        guide.window.parent.height = guide.window.parent.originalHeight = 1000;
+        f.base.start();
+        for (int[] dimensions : new int[][]{{512, 334}, {620, 650}, {540, 450}})
+        {
+            guide.window.width = guide.window.originalWidth = dimensions[0];
+            guide.window.height = guide.window.originalHeight = dimensions[1];
+            guide.window.x = guide.window.originalX = 40;
+            guide.window.y = guide.window.originalY = 50;
+            guide.title.text = dimensions[0] == 512 ? "Herblore" : "Crafting";
+            f.base.frame();
+            assertEquals(new Rectangle(300, 200, dimensions[0], dimensions[1]), guide.window.bounds());
+            assertEquals(40, guide.window.originalX);
+            assertEquals(50, guide.window.originalY);
+            assertEquals(dimensions[0], guide.window.originalWidth);
+            assertEquals(dimensions[1], guide.window.originalHeight);
+            assertEquals("300,200", f.saved.get(Target.SKILL_GUIDE));
+            assertEquals(InterfacePositionMode.ALT_DRAG, f.modes.get(Target.SKILL_GUIDE));
+        }
+        verify(f.base.configManager, never()).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("skillGuideSavedPosition"), any());
+        verify(f.base.configManager, never()).setConfiguration(eq(InterfacePositionConfig.GROUP), eq("skillGuideMode"), any());
+    }
+
+    @Test
+    public void nativeResizePreviewsKeepTheOwnedTranslationUntilTheNativeGestureFinishes() throws Exception
+    {
+        for (Target target : new Target[]{Target.SKILL_GUIDE, Target.COLLECTION_LOG})
+        {
+            Windows f = new Windows();
+            f.base.resize(1400, 1200);
+            f.base.modal.height = f.base.modal.originalHeight = 1050;
+            Window window = f.open(target);
+            window.window.parent.height = window.window.parent.originalHeight = 1000;
+            int previewId = target == Target.SKILL_GUIDE
+                ? InterfaceID.SkillGuideV2.RESIZE_PREVIEW : InterfaceID.Collection.RESIZE_PREVIEW;
+            Node preview = f.base.node(previewId, window.window.parent, 12, 14, target.width, target.height);
+            preview.hidden = true;
+            f.base.start();
+            f.base.frame();
+            int translatedX = f.base.area.forcedX;
+            int translatedY = f.base.area.forcedY;
+            Point title = titlePoint(window);
+            assertTrue(f.base.press(title.x, title.y).isConsumed());
+            f.base.move(title.x + 40, title.y + 20);
+            // Native move/resize handlers hide the real window and show a sibling preview.
+            preview.hidden = false;
+            window.window.hidden = true;
+            window.window.width = window.window.originalWidth = 620;
+            window.window.height = window.window.originalHeight = 650;
+            for (int frame = 0; frame < 3; frame++)
+            {
+                f.base.frame();
+                assertEquals("Do not move the coordinate origin during a native resize", translatedX, f.base.area.forcedX);
+                assertEquals(translatedY, f.base.area.forcedY);
+                assertEquals(620, window.window.originalWidth);
+                assertEquals(650, window.window.originalHeight);
+            }
+            assertTrue(f.base.release(title.x + 40, title.y + 20).isConsumed());
+            f.base.frame();
+            assertEquals("", f.saved.get(target));
+            assertEquals(InterfacePositionMode.ALWAYS_CENTERED, f.modes.get(target));
+            assertFalse(f.base.press(title.x, title.y).isConsumed());
+            preview.hidden = true;
+            window.window.hidden = false;
+            f.base.frame();
+            assertEquals(centered(f.base, window.window), window.window.bounds());
+            assertEquals(620, window.window.originalWidth);
+            assertEquals(650, window.window.originalHeight);
+        }
+    }
+
+    @Test
+    public void nativeRootDragHandlesSuspendRecenteringUntilReleased() throws Exception
+    {
+        for (Target target : new Target[]{Target.SKILL_GUIDE, Target.COLLECTION_LOG})
+        {
+            Windows f = new Windows();
+            Window window = f.open(target);
+            Node handle = f.base.node(9_100_200, window.window.parent, 0, 0, target.width, 30);
+            f.base.start();
+            f.base.frame();
+            int translatedX = f.base.area.forcedX;
+            int translatedY = f.base.area.forcedY;
+            when(f.base.client.getDraggedWidget()).thenReturn(handle.widget);
+            window.window.width = window.window.originalWidth = target.width + 30;
+            f.base.frame();
+            assertEquals(translatedX, f.base.area.forcedX);
+            assertEquals(translatedY, f.base.area.forcedY);
+            Point title = titlePoint(window);
+            assertFalse(f.base.press(title.x, title.y).isConsumed());
+            when(f.base.client.getDraggedWidget()).thenReturn(null);
+            f.base.frame();
+            assertEquals(centered(f.base, window.window), window.window.bounds());
+        }
+    }
+
+    @Test
+    public void geTooltipContentBlocksDragWithoutBlockingAnEmptyNativeHolder() throws Exception
+    {
+        Windows f = new Windows();
+        Window ge = f.open(Target.GRAND_EXCHANGE);
+        Node tooltip = f.base.node(InterfaceID.GeOffers.TOOLTIP, ge.window.parent, 0, 0, 1, 1);
+        f.base.start();
+        f.base.frame();
+        Point title = titlePoint(ge);
+        assertTrue(f.base.press(title.x, title.y).isConsumed());
+        f.base.release(title.x, title.y);
+        f.base.frame();
+        Node content = f.base.node(9_100_201, tooltip, 0, 0, 100, 40);
+        content.type = WidgetType.TEXT;
+        content.text = "Offer information";
+        tooltip.dynamicChildren = new Widget[]{content.widget};
+        f.base.frame();
+        assertFalse(f.base.press(title.x, title.y).isConsumed());
+    }
+
+    @Test
+    public void collectionMenuFrameBlocksDragWhileVisible() throws Exception
+    {
+        Windows f = new Windows();
+        Window collection = f.open(Target.COLLECTION_LOG);
+        Node menu = f.base.node(InterfaceID.Collection.BURGER_MENU_FRAME, collection.window, 5, 30, 180, 160);
+        menu.hidden = true;
+        f.base.start();
+        f.base.frame();
+        Point title = titlePoint(collection);
+        assertTrue(f.base.press(title.x, title.y).isConsumed());
+        f.base.release(title.x, title.y);
+        f.base.frame();
+        menu.hidden = false;
+        f.base.frame();
+        assertFalse(f.base.press(title.x, title.y).isConsumed());
+    }
+
+    @Test
+    public void geHistoryAndOffersSharePlacementWhileHistoryControlsRemainNative() throws Exception
+    {
+        Windows f = new Windows();
+        f.modes.put(Target.GRAND_EXCHANGE, InterfacePositionMode.ALT_DRAG);
+        f.saved.put(Target.GRAND_EXCHANGE, "200,100");
+        Window offers = f.open(Target.GRAND_EXCHANGE);
+        f.base.start();
+        f.base.frame();
+        assertEquals(new Point(200, 100), offers.window.bounds().getLocation());
+        offers.window.hidden = true;
+        Node universe = f.base.node(InterfaceID.GeHistory.UNIVERSE, f.base.modal, 12, 14, 484, 304);
+        Node frame = f.base.node(InterfaceID.GeHistory.FRAME, universe, 0, 0, 484, 304);
+        Node title = f.base.node(9_100_300, frame, 6, 6, 472, 24);
+        title.type = WidgetType.TEXT;
+        title.text = "Grand Exchange History";
+        Node close = f.base.node(9_100_301, frame, 455, 6, 26, 23);
+        close.actions = new String[]{"Close"};
+        frame.dynamicChildren = new Widget[12];
+        frame.dynamicChildren[1] = title.widget;
+        frame.dynamicChildren[11] = close.widget;
+        Node exchange = f.base.node(InterfaceID.GeHistory.EXCHANGE, universe, 7, 7, 80, 20);
+        exchange.actions = new String[]{"Exchange"};
+        Node list = f.base.node(InterfaceID.GeHistory.LIST, universe, 40, 70, 32, 32);
+        universe.children = new Widget[]{frame.widget, exchange.widget, list.widget};
+        Window history = new Window(universe, list, close, title);
+        f.base.frame();
+        assertEquals(new Rectangle(200, 100, 484, 304), history.window.bounds());
+        Rectangle button = exchange.bounds();
+        assertFalse(f.base.press(button.x + 2, button.y + 2).isConsumed());
+        Point header = titlePoint(history);
+        assertTrue(f.base.press(header.x, header.y).isConsumed());
+        assertTrue(f.base.release(header.x + 50, header.y + 20).isConsumed());
+        f.base.frame();
+        assertEquals(new Rectangle(250, 120, 484, 304), history.window.bounds());
+        assertEquals("250,120", f.saved.get(Target.GRAND_EXCHANGE));
+        assertEquals(InterfacePositionMode.ALT_DRAG, f.modes.get(Target.GRAND_EXCHANGE));
+        assertEquals(new Rectangle(290, 190, 32, 32), list.bounds());
+        assertEquals(484, universe.originalWidth);
+        assertEquals(304, universe.originalHeight);
+        assertEquals(0, universe.revalidations);
+        history.window.hidden = true;
+        f.open(Target.GRAND_EXCHANGE);
+        f.base.frame();
+        assertEquals(new Point(250, 120), offers.window.bounds().getLocation());
+        assertEquals("", f.base.saved);
+    }
+
+    @Test
+    public void enablingDuringANativePreviewDoesNotAcquireOrMoveItsForeground() throws Exception
+    {
+        for (Target target : new Target[]{Target.SKILL_GUIDE, Target.COLLECTION_LOG})
+        {
+            Windows f = new Windows();
+            Window window = f.open(target);
+            Rectangle nativeBounds = window.window.bounds();
+            Node preview = nativePreview(f, target, window);
+            window.window.hidden = true;
+            f.base.start();
+            f.base.frame();
+            assertEquals(-1, f.base.area.forcedX);
+            assertEquals(-1, f.base.area.forcedY);
+            assertEquals(nativeBounds, window.window.bounds());
+            assertEquals(0, f.base.area.revalidations);
+            preview.hidden = true;
+            window.window.hidden = false;
+            f.base.frame();
+            assertEquals(centered(f.base, window.window), window.window.bounds());
+        }
+    }
+
+    @Test
+    public void laterOwnersArePreservedDuringAndAfterNativePreview() throws Exception
+    {
+        for (Target target : new Target[]{Target.SKILL_GUIDE, Target.COLLECTION_LOG})
+        {
+            Windows f = new Windows();
+            Window window = f.open(target);
+            f.base.start();
+            f.base.frame();
+            Node preview = nativePreview(f, target, window);
+            window.window.hidden = true;
+            f.base.frame();
+            f.base.area.widget.setForcedPosition(333, 222);
+            f.base.frame();
+            assertEquals(333, f.base.area.forcedX);
+            assertEquals(222, f.base.area.forcedY);
+            preview.hidden = true;
+            window.window.hidden = false;
+            f.base.frame();
+            assertEquals("Finishing a native resize does not reclaim another owner's coordinates", 333, f.base.area.forcedX);
+            assertEquals(222, f.base.area.forcedY);
+            f.base.plugin.shutDown();
+            f.base.flushClientTasks();
+            assertEquals(333, f.base.area.forcedX);
+            assertEquals(222, f.base.area.forcedY);
+        }
+    }
+
+    @Test
+    public void disablingProfileSwitchingAndClosingReleaseOwnedCoordinatesDuringPreview() throws Exception
+    {
+        for (Target target : new Target[]{Target.SKILL_GUIDE, Target.COLLECTION_LOG})
+        {
+            for (int change = 0; change < 4; change++)
+            {
+                Windows f = new Windows();
+                Window window = f.open(target);
+                Rectangle nativeBounds = window.window.bounds();
+                f.base.start();
+                f.base.frame();
+                nativePreview(f, target, window);
+                window.window.hidden = true;
+                f.base.frame();
+                if (change == 0)
+                {
+                    f.enabled.put(target, false);
+                    f.changed(target.enabledKey);
+                }
+                else if (change == 1)
+                {
+                    f.base.plugin.onProfileChanged(new ProfileChanged());
+                }
+                else if (change == 2)
+                {
+                    f.base.plugin.onWidgetClosed(new WidgetClosed(target.rootId >>> 16, 0, true));
+                }
+                else
+                {
+                    f.base.plugin.shutDown();
+                    f.base.flushClientTasks();
+                }
+                f.base.frame();
+                assertEquals(-1, f.base.area.forcedX);
+                assertEquals(-1, f.base.area.forcedY);
+                assertEquals(nativeBounds, window.window.bounds());
+                assertEquals("", f.saved.get(target));
+            }
+        }
+    }
+
+    @Test
+    public void replacingAnInterfaceDuringPreviewReleasesTheOldTranslationWithoutAcquiringTheNewOne() throws Exception
+    {
+        for (Target target : new Target[]{Target.SKILL_GUIDE, Target.COLLECTION_LOG})
+        {
+            Windows f = new Windows();
+            Window old = f.open(target);
+            f.base.start();
+            f.base.frame();
+            nativePreview(f, target, old);
+            old.window.hidden = true;
+            f.base.frame();
+            f.windows.remove(target);
+            Window replacement = f.open(target);
+            Node preview = nativePreview(f, target, replacement);
+            replacement.window.hidden = true;
+            Rectangle nativeBounds = replacement.window.bounds();
+            nativeBounds.translate(f.base.area.originalX - f.base.area.x, f.base.area.originalY - f.base.area.y);
+            f.base.frame();
+            assertEquals(-1, f.base.area.forcedX);
+            assertEquals(-1, f.base.area.forcedY);
+            assertEquals(nativeBounds, replacement.window.bounds());
+            assertEquals(0, old.window.revalidations);
+            assertEquals(0, replacement.window.revalidations);
+            preview.hidden = true;
+            replacement.window.hidden = false;
+            f.base.frame();
+            assertEquals(centered(f.base, replacement.window), replacement.window.bounds());
+        }
+    }
+
+    private static Node nativePreview(Windows f, Target target, Window window)
+    {
+        int id = target == Target.SKILL_GUIDE ? InterfaceID.SkillGuideV2.RESIZE_PREVIEW : InterfaceID.Collection.RESIZE_PREVIEW;
+        return f.base.node(id, window.window.parent, 12, 14, window.window.width, window.window.height);
+    }
+
     private static Point titlePoint(Window window)
     {
         Rectangle bounds = window.window.bounds();
@@ -398,45 +733,68 @@ public class InterfacePositionWindowsTest
 
     private static Target other(Target target)
     {
-        return target == Target.SLAYER ? Target.SETTINGS : Target.SLAYER;
+        Target[] targets = Target.values();
+        return targets[(target.ordinal() + 1) % targets.length];
     }
 
     private enum Target
     {
         SLAYER(InterfaceID.SlayerRewards.INFINITY, InterfaceID.SlayerRewards.UNIVERSE,
-            InterfaceID.SlayerRewards.BORDER, InterfaceID.SlayerRewards.POPUP,
-            "slayerRewardsEnabled", "slayerRewardsMode", "slayerRewardsSavedPosition", 488, 325),
+            InterfaceID.SlayerRewards.BORDER, InterfaceID.SlayerRewards.POPUP, InterfaceID.SlayerRewards.CONFIRM,
+            -1, "slayerRewards", 488, 325),
         SETTINGS(InterfaceID.Settings.INFINITE, InterfaceID.Settings.UNIVERSE,
-            InterfaceID.Settings.FRAME, InterfaceID.Settings.POPUP,
-            "settingsEnabled", "settingsMode", "settingsSavedPosition", 512, 600);
+            InterfaceID.Settings.FRAME, InterfaceID.Settings.POPUP, InterfaceID.Settings.DROPDOWN_CONTAINER,
+            InterfaceID.Settings.CLOSE, "settings", 512, 600,
+            InterfaceID.Settings.TOOLTIP_INSIDE_IF_CLICKZONE, InterfaceID.Settings.DECLUTTER_BUTTON_CLICKZONE),
+        SKILL_GUIDE(InterfaceID.SkillGuideV2.INFINITY, InterfaceID.SkillGuideV2.UNIVERSE,
+            InterfaceID.SkillGuideV2.FRAME, -1, -1, InterfaceID.SkillGuideV2.CLOSE,
+            "skillGuide", 512, 334),
+        SHOP(InterfaceID.Shopmain.UNIVERSE, InterfaceID.Shopmain.UNIVERSE,
+            InterfaceID.Shopmain.FRAME, -1, -1, -1, "shop", 488, 300),
+        DEPOSIT_BOX(InterfaceID.BankDepositbox.UNIVERSE, InterfaceID.BankDepositbox.UNIVERSE,
+            InterfaceID.BankDepositbox.FRAME, InterfaceID.BankDepositbox.POPUP, InterfaceID.BankDepositbox.MENU_CONTAINER,
+            -1, "depositBox", 425, 311, InterfaceID.BankDepositbox.MENU_BUTTON),
+        GRAND_EXCHANGE(InterfaceID.GeOffers.UNIVERSE, InterfaceID.GeOffers.CONTENTS,
+            InterfaceID.GeOffers.FRAME, InterfaceID.GeOffers.POPUP, -1, -1,
+            "grandExchange", 484, 304, InterfaceID.GeOffers.HISTORY),
+        COLLECTION_LOG(InterfaceID.Collection.INFINITY, InterfaceID.Collection.UNIVERSE,
+            InterfaceID.Collection.FRAME, -1,
+            InterfaceID.Collection.BURGER_MENU_OVERLAY, InterfaceID.Collection.CLOSE,
+            "collectionLog", 500, 314, InterfaceID.Collection.BURGER_BTN_MENU,
+            InterfaceID.Collection.SEARCH_TOGGLE_CLICKZONE, InterfaceID.Collection.SEARCH_BUTTON, InterfaceID.Collection.SEARCH_TOGGLE);
 
-        final int rootId, windowId, frameId, popupId, width, height;
+        final int rootId, windowId, frameId, popupId, blockerId, closeId, width, height;
+        final int[] headerControlIds;
         final String enabledKey, modeKey, savedKey;
 
-        Target(int rootId, int windowId, int frameId, int popupId, String enabledKey,
-            String modeKey, String savedKey, int width, int height)
+        Target(int rootId, int windowId, int frameId, int popupId, int blockerId,
+            int closeId, String prefix, int width, int height, int... headerControlIds)
         {
             this.rootId = rootId;
             this.windowId = windowId;
             this.frameId = frameId;
             this.popupId = popupId;
-            this.enabledKey = enabledKey;
-            this.modeKey = modeKey;
-            this.savedKey = savedKey;
+            this.blockerId = blockerId;
+            this.closeId = closeId;
+            this.enabledKey = prefix + "Enabled";
+            this.modeKey = prefix + "Mode";
+            this.savedKey = prefix + "SavedPosition";
             this.width = width;
             this.height = height;
+            this.headerControlIds = headerControlIds;
         }
     }
 
     private static final class Window
     {
-        final Node window, content, close;
+        final Node window, content, close, title;
 
-        Window(Node window, Node content, Node close)
+        Window(Node window, Node content, Node close, Node title)
         {
             this.window = window;
             this.content = content;
             this.close = close;
+            this.title = title;
         }
     }
 
@@ -470,6 +828,21 @@ public class InterfacePositionWindowsTest
             when(base.config.settingsMode()).thenAnswer(i -> modes.get(Target.SETTINGS));
             when(base.config.slayerRewardsSavedPosition()).thenAnswer(i -> saved.get(Target.SLAYER));
             when(base.config.settingsSavedPosition()).thenAnswer(i -> saved.get(Target.SETTINGS));
+            when(base.config.skillGuideEnabled()).thenAnswer(i -> enabled.get(Target.SKILL_GUIDE));
+            when(base.config.skillGuideMode()).thenAnswer(i -> modes.get(Target.SKILL_GUIDE));
+            when(base.config.skillGuideSavedPosition()).thenAnswer(i -> saved.get(Target.SKILL_GUIDE));
+            when(base.config.shopEnabled()).thenAnswer(i -> enabled.get(Target.SHOP));
+            when(base.config.shopMode()).thenAnswer(i -> modes.get(Target.SHOP));
+            when(base.config.shopSavedPosition()).thenAnswer(i -> saved.get(Target.SHOP));
+            when(base.config.depositBoxEnabled()).thenAnswer(i -> enabled.get(Target.DEPOSIT_BOX));
+            when(base.config.depositBoxMode()).thenAnswer(i -> modes.get(Target.DEPOSIT_BOX));
+            when(base.config.depositBoxSavedPosition()).thenAnswer(i -> saved.get(Target.DEPOSIT_BOX));
+            when(base.config.grandExchangeEnabled()).thenAnswer(i -> enabled.get(Target.GRAND_EXCHANGE));
+            when(base.config.grandExchangeMode()).thenAnswer(i -> modes.get(Target.GRAND_EXCHANGE));
+            when(base.config.grandExchangeSavedPosition()).thenAnswer(i -> saved.get(Target.GRAND_EXCHANGE));
+            when(base.config.collectionLogEnabled()).thenAnswer(i -> enabled.get(Target.COLLECTION_LOG));
+            when(base.config.collectionLogMode()).thenAnswer(i -> modes.get(Target.COLLECTION_LOG));
+            when(base.config.collectionLogSavedPosition()).thenAnswer(i -> saved.get(Target.COLLECTION_LOG));
         }
 
         void changed(String key)
@@ -501,37 +874,44 @@ public class InterfacePositionWindowsTest
                 existing.window.hidden = false;
                 return existing;
             }
-            Node root = base.node(target.rootId, base.modal, 8, 10, 800, 650);
-            root.scrollX = 2;
-            root.scrollY = 1;
-            root.widthMode = root.heightMode = 1;
-            Node window = base.node(target.windowId, root, 12, 14, target.width, target.height);
+            Node window;
+            if (target.rootId == target.windowId)
+            {
+                window = base.node(target.windowId, base.modal, 12, 14, target.width, target.height);
+            }
+            else
+            {
+                Node root = base.node(target.rootId, base.modal, 8, 10, 800, 650);
+                root.scrollX = 2;
+                root.scrollY = 1;
+                root.widthMode = root.heightMode = 1;
+                window = base.node(target.windowId, root, 12, 14, target.width, target.height);
+            }
             Node frame = base.node(target.frameId, window, 0, 0, target.width, target.height);
             Node decoration = base.node(9_100_000, frame, 0, 0, target.width, target.height);
             Node title = base.node(9_100_001, frame, 6, 6, target.width - 12, 24);
             title.type = WidgetType.TEXT;
-            title.text = target == Target.SLAYER ? "Slayer Rewards" : "Settings";
-            Node close = base.node(target == Target.SETTINGS ? InterfaceID.Settings.CLOSE : 9_100_002,
-                target == Target.SETTINGS ? window : frame, target.width - 29, 6, 26, 23);
+            title.text = target.toString();
+            Node close = base.node(target.closeId == -1 ? 9_100_002 : target.closeId,
+                target.closeId == -1 ? frame : window, target.width - 29, 6, 26, 23);
             close.actions = new String[]{"Close"};
             frame.dynamicChildren = new Widget[12];
             frame.dynamicChildren[0] = decoration.widget;
             frame.dynamicChildren[1] = title.widget;
-            if (target == Target.SLAYER) frame.dynamicChildren[11] = close.widget;
-            if (target == Target.SETTINGS)
+            if (target.closeId == -1) frame.dynamicChildren[11] = close.widget;
+            Widget[] children = new Widget[2 + target.headerControlIds.length];
+            children[0] = frame.widget;
+            children[1] = close.widget;
+            for (int index = 0; index < target.headerControlIds.length; index++)
             {
-                Node info = base.node(InterfaceID.Settings.TOOLTIP_INSIDE_IF_CLICKZONE, window, 7, 7, 80, 21);
-                info.actions = new String[]{"More info"};
-                Node declutter = base.node(InterfaceID.Settings.DECLUTTER_BUTTON_CLICKZONE, window, 90, 7, 80, 21);
-                declutter.onOp = new Object[]{1};
-                window.children = new Widget[]{frame.widget, close.widget, info.widget, declutter.widget};
+                Node control = base.node(target.headerControlIds[index], window, 7 + index * 45, 7, 40, 21);
+                control.actions = new String[]{"Open"};
+                control.onOp = new Object[]{1};
+                children[index + 2] = control.widget;
             }
-            else
-            {
-                window.children = new Widget[]{frame.widget};
-            }
+            window.children = children;
             Node content = base.node(9_100_003, window, 40, 70, 32, 32);
-            Window result = new Window(window, content, close);
+            Window result = new Window(window, content, close, title);
             windows.put(target, result);
             return result;
         }

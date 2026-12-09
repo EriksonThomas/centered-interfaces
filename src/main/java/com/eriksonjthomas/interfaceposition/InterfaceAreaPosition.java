@@ -42,4 +42,10 @@ final class InterfaceAreaPosition
         widget.setForcedPosition(position.x, position.y);
         applied = new Point(position);
     }
+
+    boolean stillOwned(Client client)
+    {
+        return applied != null && client.getWidget(widget.getId()) == widget
+            && widget.getRelativeX() == applied.x && widget.getRelativeY() == applied.y;
+    }
 }

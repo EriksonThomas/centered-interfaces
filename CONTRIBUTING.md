@@ -1,6 +1,6 @@
 # Contributing
 
-This repository contains only Interface Position. Keep the existing
+This repository contains only Centered Interfaces. Keep the existing
 `rsabBankPosition` config group and bank mode/position keys so existing profiles
 continue working. Each additional supported window has independent settings.
 

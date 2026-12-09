@@ -54,10 +54,10 @@ import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 
 @PluginDescriptor(
-    name = "Interface Position",
+    name = "Centered Interfaces",
     configName = InterfacePositionConfig.GROUP,
-    description = "Center or Alt-drag the bank, Slayer Rewards and Settings windows in resizable mode",
-    tags = {"bank", "slayer", "settings", "interface", "position", "center", "drag"},
+    description = "Center or Alt-drag supported game windows in resizable mode",
+    tags = {"bank", "slayer", "settings", "skill", "shop", "deposit", "exchange", "collection", "interface", "position", "center", "drag"},
     conflicts = {"Improved Banking", "Flexible Bank"},
     enabledByDefault = true
 )
@@ -75,9 +75,11 @@ public class InterfacePositionPlugin extends Plugin
     private volatile long lifecycle;
     private InterfaceAreaPosition areaPosition;
     private InterfaceWindow positionedType;
+    private Widget positionedRoot;
     private Widget positionedWindow;
     private Widget positionedModal;
     private Widget yieldedArea;
+    private Widget yieldedRoot;
     private Widget yieldedWindow;
     private Widget yieldedModal;
 
@@ -138,30 +140,44 @@ public class InterfacePositionPlugin extends Plugin
         Widget infinite = client.getWidget(type.rootId);
         Widget modal = infinite == null ? null : infinite.getParent();
         Widget area = modal == null ? null : modal.getParent();
+        boolean nativeInteraction = previewVisible(type) || nativeDragInside(infinite);
         Dimension canvas = new Dimension(client.getCanvasWidth(), client.getCanvasHeight());
         Rectangle limits = new Rectangle(0, 0, canvas.width, canvas.height);
         if (client.getGameState() != GameState.LOGGED_IN || !client.isResized() || window == null
-            || window.isHidden() || infinite == null || window.getParent() != infinite || area == null
+            || (window.isHidden() && !nativeInteraction) || infinite == null
+            || (window != infinite && window.getParent() != infinite) || area == null
             || window.getWidthMode() != WidgetSizeMode.ABSOLUTE || window.getHeightMode() != WidgetSizeMode.ABSOLUTE
             || !knownForeground(area, modal, limits))
         {
             restore();
             return;
         }
-        if (yieldedArea == area && yieldedWindow == window && yieldedModal == modal)
+        if (yieldedArea == area && yieldedRoot == infinite && yieldedWindow == window && yieldedModal == modal)
         {
             return;
         }
         clearOwnershipYield();
         if (areaPosition != null && (areaPosition.widget != area || positionedWindow != window
-            || positionedModal != modal || positionedType != type))
+            || positionedModal != modal || positionedType != type || positionedRoot != infinite))
         {
             restore();
+        }
+        if (nativeInteraction)
+        {
+            // Native resizing can hide the real window and draw a sibling preview. Keep only our
+            // existing translation steady until it ends; never acquire or recenter a native gesture.
+            drag.cancel();
+            if (areaPosition != null && !areaPosition.stillOwned(client))
+            {
+                yieldPosition(area, infinite, window, modal);
+            }
+            return;
         }
         if (areaPosition == null)
         {
             areaPosition = new InterfaceAreaPosition(area);
             positionedType = type;
+            positionedRoot = infinite;
             positionedWindow = window;
             positionedModal = modal;
         }
@@ -170,10 +186,7 @@ public class InterfacePositionPlugin extends Plugin
         if (!areaPosition.nativePosition(client)
             || area.getRelativeX() != area.getOriginalX() || area.getRelativeY() != area.getOriginalY())
         {
-            yieldedArea = area;
-            yieldedWindow = window;
-            yieldedModal = modal;
-            forgetPosition();
+            yieldPosition(area, infinite, window, modal);
             return;
         }
 
@@ -234,7 +247,7 @@ public class InterfacePositionPlugin extends Plugin
         for (InterfaceWindow type : InterfaceWindow.values())
         {
             Widget window = client.getWidget(type.windowId);
-            if (window == null || window.isHidden())
+            if (window == null || (window.isHidden() && !previewVisible(type)))
             {
                 continue;
             }
@@ -246,6 +259,39 @@ public class InterfacePositionPlugin extends Plugin
             result = type;
         }
         return result;
+    }
+
+    private boolean previewVisible(InterfaceWindow type)
+    {
+        Widget preview = type.resizePreviewId == -1 ? null : client.getWidget(type.resizePreviewId);
+        return preview != null && !preview.isHidden();
+    }
+
+    private boolean nativeDragInside(Widget root)
+    {
+        if (root == null)
+        {
+            return false;
+        }
+        Widget dragged = client.getDraggedWidget();
+        Set<Widget> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int depth = 0; dragged != null && depth < 32 && visited.add(dragged); depth++, dragged = dragged.getParent())
+        {
+            if (dragged == root)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void yieldPosition(Widget area, Widget root, Widget window, Widget modal)
+    {
+        yieldedArea = area;
+        yieldedRoot = root;
+        yieldedWindow = window;
+        yieldedModal = modal;
+        forgetPosition();
     }
 
     private boolean knownForeground(Widget area, Widget modal, Rectangle canvas)
@@ -440,6 +486,7 @@ public class InterfacePositionPlugin extends Plugin
         drag.cancel();
         areaPosition = null;
         positionedType = null;
+        positionedRoot = null;
         positionedWindow = null;
         positionedModal = null;
     }
@@ -447,6 +494,7 @@ public class InterfacePositionPlugin extends Plugin
     private void clearOwnershipYield()
     {
         yieldedArea = null;
+        yieldedRoot = null;
         yieldedWindow = null;
         yieldedModal = null;
     }

@@ -1,7 +1,9 @@
-# Interface Position
+# Centered Interfaces
 
-A RuneLite plugin for moving or centering the **Bank**, **Slayer Rewards**, and
-**All Settings** windows while preserving their native size.
+Move or center native game windows while preserving their size.
+
+Supported windows: **Bank**, **Slayer Rewards**, **All Settings**, **Skill guides**,
+**Shops**, **Deposit boxes**, **Grand Exchange**, and **Collection Log**.
 
 ## Features
 
@@ -12,6 +14,11 @@ A RuneLite plugin for moving or centering the **Bank**, **Slayer Rewards**, and
 - Each window has its own enable switch, position mode, and saved position in
   each RuneLite profile.
 - Select **Always centered** again to resume automatic centering.
+- Skill guides share one position across skills; shops and deposit boxes each
+  share a position across their locations.
+- Grand Exchange offers and trade history share the same position settings.
+- Native skill-guide and Collection Log resizing remains available. Positioning
+  pauses during the native move/resize gesture and resumes afterward.
 
 Supports the **Resizable - Classic** and **Resizable - Modern** game client
 layouts, including Stretched Mode. Fixed mode keeps its native placement.
@@ -31,7 +38,7 @@ current development pin is RuneLite 1.13.9.
 .\gradlew.bat clean build
 ```
 
-The standalone artifact is `build/libs/interface-position-0.1.0-SNAPSHOT.jar`.
+The standalone artifact is `build/libs/centered-interfaces-0.1.0-SNAPSHOT.jar`.
 On Linux/macOS use `./gradlew`. After dependencies have been cached, add `--offline`.
 Tests are headless and do not launch RuneLite.
 

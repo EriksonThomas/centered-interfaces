@@ -50,7 +50,7 @@ tasks.named('test') {
 
 tasks.register('run', JavaExec) {
     group = 'application'
-    description = 'Owner-only: start RuneLite with Interface Position.'
+    description = 'Owner-only: start RuneLite with Centered Interfaces.'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = pluginMainClass
     javaLauncher = javaToolchains.launcherFor {
