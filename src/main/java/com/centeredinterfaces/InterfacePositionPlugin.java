@@ -59,7 +59,7 @@ import net.runelite.client.plugins.PluginDescriptor;
     name = "Centered Interfaces",
     configName = InterfacePositionConfig.GROUP,
     description = "Center or Alt-drag supported game windows in resizable mode",
-    tags = {"bank", "slayer", "settings", "skill", "shop", "deposit", "exchange", "collection", "interface", "position", "center", "drag"},
+    tags = {"bank", "pin", "slayer", "settings", "skill", "shop", "deposit", "exchange", "collection", "interface", "position", "center", "drag"},
     conflicts = {"Improved Banking", "Flexible Bank"},
     enabledByDefault = true
 )

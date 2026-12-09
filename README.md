@@ -2,7 +2,7 @@
 
 Move or center native game windows while preserving their size.
 
-Supported windows: **Bank**, **Collection Log**, **Combat Tasks**, **Deposit boxes**,
+Supported windows: **Bank**, **Bank PIN**, **Collection Log**, **Combat Tasks**, **Deposit boxes**,
 **Grand Exchange**, **All Settings**, **Shops**, **Skill guides**, and **Slayer Rewards**.
 
 ## Features
@@ -17,6 +17,7 @@ Supported windows: **Bank**, **Collection Log**, **Combat Tasks**, **Deposit box
 - Skill guides share one position across skills; shops and deposit boxes each
   share a position across their locations.
 - Grand Exchange offers and trade history share the same position settings.
+- Bank PIN entry has its own position settings, separate from the bank window.
 - Native skill-guide and Collection Log resizing remains available. Positioning
   pauses during the native move/resize gesture and resumes afterward.
 

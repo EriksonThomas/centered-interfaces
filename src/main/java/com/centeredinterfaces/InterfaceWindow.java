@@ -18,6 +18,18 @@ enum InterfaceWindow
             InterfaceID.Bankmain.POPUP_BUTTON_IN, InterfaceID.Bankmain.POPUP_BUTTON_OUT,
             InterfaceID.Bankmain.POTIONSTORE_BUTTON, InterfaceID.Bankmain.BANKTUT_TOGGLE}),
 
+    BANK_PIN(InterfaceID.BankpinKeypad.UNIVERSE, InterfaceID.BankpinKeypad.UNIVERSE, InterfaceID.BankpinKeypad.FRAME,
+        InterfaceID.BankpinKeypad.TITLE,
+        "bankPinEnabled", "bankPinMode", "bankPinSavedPosition",
+        InterfacePositionConfig::bankPinEnabled, InterfacePositionConfig::bankPinMode,
+        InterfacePositionConfig::bankPinSavedPosition,
+        new int[0], new int[0],
+        new int[] {InterfaceID.BankpinKeypad.A, InterfaceID.BankpinKeypad.B, InterfaceID.BankpinKeypad.C,
+            InterfaceID.BankpinKeypad.D, InterfaceID.BankpinKeypad.E, InterfaceID.BankpinKeypad.F,
+            InterfaceID.BankpinKeypad.G, InterfaceID.BankpinKeypad.H, InterfaceID.BankpinKeypad.I,
+            InterfaceID.BankpinKeypad.J, InterfaceID.BankpinKeypad.CANCEL,
+            InterfaceID.BankpinKeypad.FORGOTTEN_CONTAINER, InterfaceID.BankpinKeypad.FORGOTTEN}),
+
     SLAYER_REWARDS(InterfaceID.SlayerRewards.INFINITY, InterfaceID.SlayerRewards.UNIVERSE, InterfaceID.SlayerRewards.BORDER,
         -1,
         "slayerRewardsEnabled", "slayerRewardsMode", "slayerRewardsSavedPosition",
