@@ -23,11 +23,20 @@ Supported windows: **Bank**, **Collection Log**, **Combat Tasks**, **Deposit box
 Supports the **Resizable - Classic** and **Resizable - Modern** game client
 layouts, including Stretched Mode. Fixed mode keeps its native placement.
 The plugin yields when another active modal shares the window's
-foreground container or when the window cannot fit its clipping area. The game's
-optional native FPS/debug counter shares that container and moves with it while
-a supported window is open; RuneLite's separate FPS overlay is unaffected.
+foreground container or when the window cannot fit its clipping area.
 
 Improved Banking and Flexible Bank are declared conflicts.
+
+## Known limitation
+
+Some RuneLite overlays, such as the Fishing panel, and the anchor guides shown
+while holding Alt can shift when a supported window opens, is centered, or is
+Alt-dragged. They use the same positioning reference as the window's container.
+The plugin moves that container without changing its size or scale; closing the
+window restores its normal position. This affects both position modes and does
+not change the other overlays' saved settings.
+
+The game's optional native FPS/debug counter also moves with that container.
 
 ## Build
 
