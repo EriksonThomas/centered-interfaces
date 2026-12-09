@@ -1,0 +1,16 @@
+Bank Position implementation reference
+
+Project: Improved Banking
+Repository: https://github.com/wukuna/improved-banking
+Inspected revision: 78c78d0a1c7680dd8873c26ef93ac64174a97b01
+License: BSD 2-Clause; see ImprovedBanking-LICENSE.txt
+Copyright (c) 2026, wukuna
+
+Reference files include BankWindowDrag.java, BankWidgetGeometry.java, and the
+bank/modal positioning and restoration in BankLayoutController.java. This
+adaptation provides a separate Bank Position plugin with manual Alt-drag and
+always-centered modes. It preserves bank dimensions and does not include the
+reference project's banking search, item layouts, controls, or window resizing.
+
+The inspected revision was pinned in RuneLite's Plugin Hub manifest when checked
+on December 9, 2026. That precedent does not imply approval of this modified plugin.

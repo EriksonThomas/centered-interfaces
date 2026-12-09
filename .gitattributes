@@ -1,0 +1,17 @@
+* text=auto
+*.java text eol=lf
+# Attack-state fixtures are compared byte-for-byte on Windows and Unix.
+src/test/**/testdata/*.txt text eol=lf
+*.gradle text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.zip binary
+*.png binary
+# Preserve the supplied pack snapshot, including original metadata whitespace and line endings.
+src/main/resources/dark-ui/pack/** -text -whitespace

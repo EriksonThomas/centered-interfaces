@@ -1,0 +1,16 @@
+# Contributing
+
+This repository contains only Bank Position. Preserve its package names and
+`rsabBankPosition` config keys so existing profiles continue working.
+
+Use JDK 17 and Java 11-compatible source. Prefer RuneLite's public API. Before
+submitting changes, run `gradlew clean build`, inspect the diff, and document any
+manual validation still needed. Keep generated JARs and account/profile data out
+of Git. Preserve upstream copyright headers and packaged notices.
+
+Assistant verification is limited to source inspection, compilation, and headless
+tests. Do not control the owner's computer or launch/use RuneLite, including
+startup checks such as `run --args=--help`. The owner performs all in-game checks.
+
+This is a standalone source extraction, not an approved Plugin Hub release.
+No project-wide license for the owner's additions is introduced by this step.
