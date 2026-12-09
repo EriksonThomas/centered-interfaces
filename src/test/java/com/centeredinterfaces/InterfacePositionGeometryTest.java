@@ -1,4 +1,4 @@
-package com.eriksonjthomas.interfaceposition;
+package com.centeredinterfaces;
 
 import java.awt.Dimension;
 import java.awt.Point;

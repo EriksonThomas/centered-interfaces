@@ -18,4 +18,5 @@ tests. Do not control the owner's computer or launch/use RuneLite, including
 startup checks such as `run --args=--help`. The owner performs all in-game checks.
 
 This is a standalone source extraction, not an approved Plugin Hub release.
-No project-wide license for the owner's additions is introduced by this step.
+The project is licensed under BSD-2-Clause. Retain the project license and the
+Improved Banking notices in source and packaged resources.

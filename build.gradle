@@ -2,11 +2,11 @@ plugins {
     id 'java'
 }
 
-group = 'com.eriksonjthomas'
+group = 'com.centeredinterfaces'
 version = providers.gradleProperty('pluginVersion').get()
 
 def runeLiteVersion = providers.gradleProperty('runeliteVersion').get()
-def pluginMainClass = 'com.eriksonjthomas.interfaceposition.InterfacePositionLauncher'
+def pluginMainClass = 'com.centeredinterfaces.InterfacePositionLauncher'
 
 java {
     toolchain {

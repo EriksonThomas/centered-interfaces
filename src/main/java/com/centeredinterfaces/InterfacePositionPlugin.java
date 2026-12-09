@@ -21,7 +21,7 @@
  * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.eriksonjthomas.interfaceposition;
+package com.centeredinterfaces;
 
 import com.google.inject.Provides;
 import java.awt.Dimension;
@@ -338,7 +338,6 @@ public class InterfacePositionPlugin extends Plugin
 
     private boolean knownForeground(Widget area, Widget modal, Rectangle canvas)
     {
-        int group = area.getId() >>> 16;
         int outerId;
         int rootId;
         if (area.getId() == InterfaceID.ToplevelOsrsStretch.HUD_CONTAINER_FRONT
@@ -346,16 +345,16 @@ public class InterfacePositionPlugin extends Plugin
                 || modal.getId() == InterfaceID.ToplevelOsrsStretch.MAINCRM
                 || modal.getId() == InterfaceID.ToplevelOsrsStretch.FLOATER))
         {
-            outerId = (group << 16) | 94;
-            rootId = (group << 16) | 34;
+            outerId = InterfaceID.ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT;
+            rootId = InterfaceID.ToplevelOsrsStretch.GAMEFRAME;
         }
         else if (area.getId() == InterfaceID.ToplevelPreEoc.HUD_CONTAINER_FRONT
             && (modal.getId() == InterfaceID.ToplevelPreEoc.MAINMODAL
                 || modal.getId() == InterfaceID.ToplevelPreEoc.MAINCRM
                 || modal.getId() == InterfaceID.ToplevelPreEoc.FLOATER))
         {
-            outerId = (group << 16) | 91;
-            rootId = (group << 16) | 66;
+            outerId = InterfaceID.ToplevelPreEoc.VIEWPORT_TRACKER_FRONT;
+            rootId = InterfaceID.ToplevelPreEoc.GAMEFRAME;
         }
         else
         {

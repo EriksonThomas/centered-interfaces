@@ -1,4 +1,4 @@
-package com.eriksonjthomas.interfaceposition;
+package com.centeredinterfaces;
 
 public enum InterfacePositionMode
 {

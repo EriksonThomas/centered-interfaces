@@ -1,4 +1,4 @@
-package com.eriksonjthomas.interfaceposition;
+package com.centeredinterfaces;
 
 import java.util.function.Function;
 import java.util.function.Predicate;

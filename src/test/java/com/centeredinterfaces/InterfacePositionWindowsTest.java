@@ -1,4 +1,4 @@
-package com.eriksonjthomas.interfaceposition;
+package com.centeredinterfaces;
 
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -12,8 +12,8 @@ import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.ProfileChanged;
 import org.junit.Test;
 
-import static com.eriksonjthomas.interfaceposition.InterfacePositionPluginTest.Fixture;
-import static com.eriksonjthomas.interfaceposition.InterfacePositionPluginTest.Node;
+import static com.centeredinterfaces.InterfacePositionPluginTest.Fixture;
+import static com.centeredinterfaces.InterfacePositionPluginTest.Node;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;

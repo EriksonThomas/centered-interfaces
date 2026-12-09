@@ -1,4 +1,4 @@
-package com.eriksonjthomas.interfaceposition;
+package com.centeredinterfaces;
 
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;

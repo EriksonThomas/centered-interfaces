@@ -1,4 +1,4 @@
-Bank Position implementation reference
+Centered Interfaces implementation reference
 
 Project: Improved Banking
 Repository: https://github.com/wukuna/improved-banking
@@ -8,8 +8,8 @@ Copyright (c) 2026, wukuna
 
 Reference files include BankWindowDrag.java, BankWidgetGeometry.java, and the
 bank/modal positioning and restoration in BankLayoutController.java. This
-adaptation provides a separate Bank Position plugin with manual Alt-drag and
-always-centered modes. It preserves bank dimensions and does not include the
+adaptation provides the bank positioning and drag-handling foundation for
+Centered Interfaces. It preserves bank dimensions and does not include the
 reference project's banking search, item layouts, controls, or window resizing.
 
 The inspected revision was pinned in RuneLite's Plugin Hub manifest when checked
