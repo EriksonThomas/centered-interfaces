@@ -13,10 +13,8 @@ submitting changes, run `gradlew clean build`, inspect the diff, and document an
 manual validation still needed. Keep generated JARs and account/profile data out
 of Git. Preserve upstream copyright headers and packaged notices.
 
-Assistant verification is limited to source inspection, compilation, and headless
-tests. Do not control the owner's computer or launch/use RuneLite, including
-startup checks such as `run --args=--help`. The owner performs all in-game checks.
+Automated tests run headlessly. Interface changes also need manual in-game checks
+of positioning, click targets, popups, native resizing and restoration.
 
-This is a standalone source extraction, not an approved Plugin Hub release.
 The project is licensed under BSD-2-Clause. Retain the project license and the
 Improved Banking notices in source and packaged resources.
