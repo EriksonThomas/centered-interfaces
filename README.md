@@ -40,11 +40,15 @@ Grand Exchange and skill-guide windows before and after repositioning. The dark 
 | --- | --- |
 | <img src="screenshots/grand-exchange-native.png" width="480" alt="Grand Exchange in its native position"> | <img src="screenshots/grand-exchange-centered.png" width="480" alt="Grand Exchange repositioned with Centered Interfaces"> |
 
+<br>
+
 ### Skill guide — portrait layout
 
 | Native position | With Centered Interfaces |
 | --- | --- |
 | <img src="screenshots/skill-guide-native.png" width="360" alt="Skill guide — portrait layout in its native position"> | <img src="screenshots/skill-guide-centered.png" width="360" alt="Skill guide — portrait layout repositioned with Centered Interfaces"> |
+
+<br>
 
 ## Known limitation
 
