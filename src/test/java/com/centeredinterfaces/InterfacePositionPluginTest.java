@@ -570,10 +570,10 @@ public class InterfacePositionPluginTest
                     case "getStaticChildren": return children;
                     case "getBounds": return bounds();
                     case "setForcedPosition":
-                        forcedX = invocation.getArgument(0);
-                        forcedY = invocation.getArgument(1);
-                        if (forcedX != -1) this.x = forcedX;
-                        if (forcedY != -1) this.y = forcedY;
+                        this.x = invocation.getArgument(0);
+                        this.y = invocation.getArgument(1);
+                        forcedX = (short) this.x;
+                        forcedY = (short) this.y;
                         return null;
                     case "setPos":
                         originalX = invocation.getArgument(0);
@@ -595,8 +595,8 @@ public class InterfacePositionPluginTest
                         return invocation.getMock();
                     case "revalidate":
                     case "revalidateScroll":
-                        this.x = forcedX == -1 ? originalX : forcedX;
-                        this.y = forcedY == -1 ? originalY : forcedY;
+                        this.x = forcedX < 0 ? originalX : forcedX;
+                        this.y = forcedY < 0 ? originalY : forcedY;
                         this.width = originalWidth;
                         this.height = originalHeight;
                         revalidations++;

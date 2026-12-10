@@ -189,10 +189,9 @@ public class InterfacePositionPlugin extends Plugin
             positionedWindow = window;
             positionedModal = modal;
         }
-        // Remove only our override for fresh native geometry, then restore it before rendering/input.
+        // Restore the placement we acquired for fresh geometry, then translate before rendering/input.
         // Revalidate this holder alone: no descendant sizes or native window script inputs are changed.
-        if (!areaPosition.nativePosition(client)
-            || area.getRelativeX() != area.getOriginalX() || area.getRelativeY() != area.getOriginalY())
+        if (!areaPosition.nativePosition(client))
         {
             yieldPosition(area, infinite, window, modal);
             reportState(type, "native position owned elsewhere", window, infinite, modal, area);

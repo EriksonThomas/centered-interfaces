@@ -369,10 +369,10 @@ public class InterfacePositionNativeLayoutTest
                     case "getBounds": return bounds();
                     case "getStaticChildren": return children.stream().map(child -> child.widget).toArray(Widget[]::new);
                     case "setForcedPosition":
-                        forcedX = invocation.getArgument(0);
-                        forcedY = invocation.getArgument(1);
-                        if (forcedX != -1) this.x = forcedX;
-                        if (forcedY != -1) this.y = forcedY;
+                        this.x = invocation.getArgument(0);
+                        this.y = invocation.getArgument(1);
+                        forcedX = (short) this.x;
+                        forcedY = (short) this.y;
                         return null;
                     case "setPos":
                         originalX = invocation.getArgument(0);
@@ -405,8 +405,8 @@ public class InterfacePositionNativeLayoutTest
             int oldHeight = height;
             width = widthMode == 1 ? parent.width - originalWidth : originalWidth;
             height = heightMode == 1 ? parent.height - originalHeight : originalHeight;
-            x = forcedX == -1 ? coordinate(originalX, xMode, width, parent == null ? fixture.canvasWidth : parent.width) : forcedX;
-            y = forcedY == -1 ? coordinate(originalY, yMode, height, parent == null ? fixture.canvasHeight : parent.height) : forcedY;
+            x = forcedX < 0 ? coordinate(originalX, xMode, width, parent == null ? fixture.canvasWidth : parent.width) : forcedX;
+            y = forcedY < 0 ? coordinate(originalY, yMode, height, parent == null ? fixture.canvasHeight : parent.height) : forcedY;
             if (this == fixture.infinite && (oldWidth != width || oldHeight != height))
             {
                 fixture.nativeResizeQueued = true;

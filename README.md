@@ -1,3 +1,5 @@
+<img src="icon.png" width="48" height="48" align="right" alt="Centered Interfaces icon">
+
 # Centered Interfaces
 
 Move or center native game windows while preserving their size.
@@ -27,6 +29,22 @@ The plugin yields when another active modal shares the window's
 foreground container or when the window cannot fit its clipping area.
 
 Improved Banking and Flexible Bank are declared conflicts.
+
+## Screenshots
+
+Grand Exchange and skill-guide windows before and after repositioning. The dark appearance comes from a separate resource pack; Centered Interfaces controls window placement.
+
+### Grand Exchange
+
+| Native position | With Centered Interfaces |
+| --- | --- |
+| <img src="screenshots/grand-exchange-native.png" width="480" alt="Grand Exchange in its native position"> | <img src="screenshots/grand-exchange-centered.png" width="480" alt="Grand Exchange repositioned with Centered Interfaces"> |
+
+### Skill guide — portrait layout
+
+| Native position | With Centered Interfaces |
+| --- | --- |
+| <img src="screenshots/skill-guide-native.png" width="360" alt="Skill guide — portrait layout in its native position"> | <img src="screenshots/skill-guide-centered.png" width="360" alt="Skill guide — portrait layout repositioned with Centered Interfaces"> |
 
 ## Known limitation
 
